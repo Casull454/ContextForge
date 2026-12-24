@@ -1,0 +1,308 @@
+{
+  "name": "CF-00 | Orchestrator",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "=contextforge",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.3,
+      "position": [
+        0,
+        0
+      ],
+      "id": "f9a14ffb-7747-4192-9164-992fdb04de79",
+      "name": "Webhook",
+      "webhookId": "869d53ba-8e6e-43d3-a811-3bbea94321f2",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "hQcFbB1kiG3SZ1jH",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.body.command }}",
+                    "rightValue": "new song",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "3e5256d0-e6bb-4e6b-83c8-499850c75ad2"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Add Song"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.5,
+      "position": [
+        448,
+        0
+      ],
+      "id": "d649ad5c-a439-4b6e-93ff-cfa89616bd28",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "KMt2vl2zHu8FU9Rk",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/KMt2vl2zHu8FU9Rk",
+          "cachedResultName": "CF-01 | Add Song to CheckOut"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "body": "={{ $json.body }}",
+            "correlationId": "={{ $('Initialize Request Context').first().json.correlationId }}"
+          },
+          "matchingColumns": [
+            "body"
+          ],
+          "schema": [
+            {
+              "id": "body",
+              "displayName": "body",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object",
+              "removed": false
+            },
+            {
+              "id": "correlationId",
+              "displayName": "correlationId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        672,
+        0
+      ],
+      "id": "ea9c66b3-e7b4-4ba5-ae34-fd09c1a8a3ec",
+      "name": "Execute Add Song",
+      "onError": "continueErrorOutput",
+      "notes": "On Error to Continue (using error output) allows the orchestrator to handle unexpected child workflow failures and return a standardized error response"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {
+          "responseCode": "={{ $json.statusCode }}"
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1120,
+        0
+      ],
+      "id": "1721adaf-452f-4619-be69-fc4d514d5eb2",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "content": "## ContextForge Orchestrator\n\n**Purpose:** Centralized entry point for voice-controlled automation. Routes incoming commands to specialized sub-workflows.\n\n**Invocation:** HTTP POST from Tasker/AutoVoice.\n\n**Endpoint:** `/webhook/contextforge`\n\n**Authentication:** `X-ContextForge-Key` HTTP header.\n\n**Example input:**\n```json\n{\n  \"command\": \"new song\",\n  \"song\": \"Hey Jude\"\n}\n```\n\n**Command registry:**\n\n| Command | Sub-workflow |\n|---|---|\n| `new song` | CF-01 – Add Song to CheckOut |\n\n**Output:** JSON response indicating successful execution.\n\n**Extensibility:** Register additional commands in the Command Router and connect them to their corresponding sub-workflows.\n\n**Child Workflow Failure Handling:**\n- Unexpected child workflow execution failures are intercepted.\n- Returns HTTP 500 with errorCode `INTERNAL_ERROR`.\n- Preserves the original correlation ID.\n- Prevents internal exception details from reaching callers.\n- Verified through deliberate child workflow failure testing.",
+        "height": 272,
+        "width": 880,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -32,
+        -352
+      ],
+      "id": "2446604e-b9c1-49db-8aba-33993511a47b",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "fbcc535c-a0bf-468c-a41f-d4a040be44ed",
+              "name": "=correlationId",
+              "value": "={{ $execution.id }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        224,
+        0
+      ],
+      "id": "15b731f5-8877-4fba-bd21-d5492f46f9f1",
+      "name": "Initialize Request Context"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c8f12a5c-162e-4010-938e-281359849458",
+              "name": "success",
+              "value": false,
+              "type": "boolean"
+            },
+            {
+              "id": "73d9b053-ea31-48c2-8fd0-733327a36289",
+              "name": "statusCode",
+              "value": 500,
+              "type": "number"
+            },
+            {
+              "id": "ed5ed7a8-a1ab-41fb-ae0d-7f74ee32cf89",
+              "name": "errorCode",
+              "value": "INTERNAL_ERROR",
+              "type": "string"
+            },
+            {
+              "id": "34dae8f4-974c-4ee4-8573-78eb2599a298",
+              "name": "message",
+              "value": "An unexpected workflow error occurred.",
+              "type": "string"
+            },
+            {
+              "id": "b0cc49ac-51ca-4f6c-b80a-2097037be4d5",
+              "name": "correlationId",
+              "value": "={{ $('Initialize Request Context').first().json.correlationId }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        896,
+        80
+      ],
+      "id": "ac38d18b-15f7-4f58-a950-6802267ab9a0",
+      "name": "Report Child Workflow Error"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Initialize Request Context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Execute Add Song",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute Add Song": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Report Child Workflow Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Initialize Request Context": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Report Child Workflow Error": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "4ff3dafe-ccb5-4607-b7a7-3eecc538dba7",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "ee7929348a177b2e5f17327c04c47f3b7fbd1ed9e8e274afc5452b8274a5d2f8"
+  },
+  "nodeGroups": [],
+  "id": "cW3scj443exvTqiL",
+  "tags": []
+}

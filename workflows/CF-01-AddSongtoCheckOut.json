@@ -1,0 +1,391 @@
+{
+  "name": "CF-01 | Add Song to CheckOut",
+  "nodes": [
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a1",
+              "name": "Song Name",
+              "type": "string",
+              "value": "={{ $json.body.song.trim().toLowerCase().replace(/(^|\\s)\\S/g, c => c.toUpperCase()) }}"
+            },
+            {
+              "id": "a2",
+              "name": "Date Added",
+              "type": "string",
+              "value": "={{ $now.toFormat('yyyy-MM-dd HH:mm:ss') }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "fcd56091-4d01-452b-944d-2a58f0c6c893",
+      "name": "Prepare Row",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        256,
+        -64
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "19MB1j-tgPPFtDXqRx131sDd9Qqp7ku_pDvJTY7bliks",
+          "mode": "list",
+          "cachedResultName": "New_Stuff",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/19MB1j-tgPPFtDXqRx131sDd9Qqp7ku_pDvJTY7bliks/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "CheckOut",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Song Name",
+              "displayName": "Song Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Date Added",
+              "displayName": "Date Added",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "0bd06b79-4159-43bb-8929-413611a30469",
+      "name": "Add Row to CheckOut",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        480,
+        -64
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "WWVXzWkDPk1RAzAu",
+          "name": "Google Sheets account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "body",
+              "type": "object"
+            },
+            {
+              "name": "correlationId"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -192,
+        32
+      ],
+      "id": "6aa43264-282f-49e3-bd7b-e45de5f081ee",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "content": "## Add Song to Google CheckOut Sheet\n\n**Purpose:** Append a song to the Google CheckOut spreadsheet for future discovery or listening.\n\n**Invocation:** ContextForge Orchestrator via the `new song` command.\n\n**Trigger:** When Executed by Another Workflow.\n\n**Example input:**\n```json\n{\n  \"body\": {\n    \"command\": \"new song\",\n    \"song\": \"Hey Jude\"\n  }\n}\n```\n\n**Processing:**\n1. Extract song information and prepare the spreadsheet row.\n2. Append the row to the Google CheckOut sheet.\n3. Return execution results to the [Parent Orchestrator](https://chapnet.app.n8n.cloud/workflow/cW3scj443exvTqiL).\n\n**Dependencies:**\n- Google Sheets credentials\n- Google CheckOut spreadsheet\n- ContextForge Orchestrator (CF-00)\n\n**Note:** HTTP authentication, command routing, and webhook responses are managed by the orchestrator.\n\n**Response Contract:**\n\nReturns a consistent JSON object to the parent orchestrator:\n\n- `success` (Boolean): Whether the operation succeeded.\n- `statusCode` (Number): HTTP status code to return to the caller.\n- `message` (String): Human-readable result.\n\n| Status Code | Description |\n|---|---|\n| `200` | Song successfully added. |\n| `400` | Invalid or missing song name. |\n| `502` | Google Sheets operation failed. |\n\n**Failure Handling:**\n- Invalid input is rejected before accessing Google Sheets.\n- Google Sheets errors are handled through a dedicated error output.\n- Internal error details are not exposed to the caller.\n\n**Verification:**\n- All three execution paths have been tested successfully.\n- Tasker error message formatting remains a known client-side issue.\n\n**Implementation Standard:** This workflow serves as a canonical reference for future ContextForge child workflows, demonstrating input validation, dependency failure handling, and standardized response contracts.\n\n**Input Schema:**\n- `body` (Object): Required command payload.\n- `body.command` (String): Command identifier.\n- `body.song` (String): Non-empty song name.\n\nThe parent orchestrator explicitly maps the `body` object.\nNested field validation is performed by the child workflow.\n\n**Execution Traceability:**\n- `correlationId` (String): Parent orchestrator execution ID.\n- Assigned by the orchestrator and passed explicitly to the child workflow.\n- Returned in all response paths (200, 400, 502).\n- Enables cross-workflow troubleshooting and request tracking.\n- Verified across all three execution paths.\n\n**Standardized Error Codes:**\n- `null` — Successful execution (200).\n- `INVALID_SONG_INPUT` — Invalid song name (400).\n- `GOOGLE_SHEETS_WRITE_FAILED` — Spreadsheet write failure (502).\n\nAll responses include the `errorCode` field, allowing callers\nto handle failures without parsing human-readable messages.",
+        "height": 528,
+        "width": 1056,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -176,
+        -736
+      ],
+      "id": "3e04b5b6-5320-4c67-a699-7d3689596c08",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "f127beae-6f88-4faa-bab5-516f2dd89e4f",
+              "leftValue": "={{ typeof $json.body?.song === 'string'\n   && $json.body.song.trim().length > 0\n   && $json.body.song.trim() !== '%avcommnofilter' }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        32,
+        32
+      ],
+      "id": "40965550-e31f-42d1-a9e0-db16c033bf3d",
+      "name": "Validate Song Input"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "47a068e1-4a9d-4dbf-a6cb-e6bf65170b06",
+              "name": "success",
+              "value": false,
+              "type": "boolean"
+            },
+            {
+              "id": "923018db-a4dc-4ea0-a27e-bdf7bd92b236",
+              "name": "errorCode",
+              "value": "INVALID_SONG_INPUT",
+              "type": "string"
+            },
+            {
+              "id": "d1f759d4-1b9e-46ff-9348-6c4f2cc25e8b",
+              "name": "message",
+              "value": "A non-empty song title is required.",
+              "type": "string"
+            },
+            {
+              "id": "100ab088-bff3-410a-8b44-12b684007156",
+              "name": "statusCode",
+              "value": 400,
+              "type": "number"
+            },
+            {
+              "id": "0dd41137-9eba-456f-ac57-272c6f6d7aa9",
+              "name": "correlationId",
+              "value": "={{ $('When Executed by Another Workflow').first().json.correlationId }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        256,
+        128
+      ],
+      "id": "32609357-bf5f-42ce-b96f-45d5cf236f27",
+      "name": "Report Validation Error"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a0c60877-5902-4d1d-a6cd-a1f9ec573c06",
+              "name": "success",
+              "value": true,
+              "type": "boolean"
+            },
+            {
+              "id": "712b52a0-10c5-4687-9c90-a76c59a8de73",
+              "name": "message",
+              "value": "Song added successfully.",
+              "type": "string"
+            },
+            {
+              "id": "05106aa8-b698-49f4-8ea2-8ffb3f9dc7d0",
+              "name": "statusCode",
+              "value": 200,
+              "type": "number"
+            },
+            {
+              "id": "a39f1806-593f-4ab7-a120-1fe8cf5b1f81",
+              "name": "correlationId",
+              "value": "={{ $('When Executed by Another Workflow').first().json.correlationId }}",
+              "type": "string"
+            },
+            {
+              "id": "afd3c9fe-59d5-48ef-8baf-ce419dda8d0d",
+              "name": "=errorCode",
+              "value": "={{ null }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        704,
+        -160
+      ],
+      "id": "25654a8b-a463-4e48-a091-ed7f70411f3a",
+      "name": "Report Success"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "407c8540-550a-4bc6-9c07-a4f1535b9653",
+              "name": "success",
+              "value": false,
+              "type": "boolean"
+            },
+            {
+              "id": "882be70d-439a-4889-8ef2-77ca7b0676b1",
+              "name": "statusCode",
+              "value": 502,
+              "type": "number"
+            },
+            {
+              "id": "144f4f11-9963-42da-bc12-529b123fc0a8",
+              "name": "=message",
+              "value": "Unable to save the song to Google Sheets.",
+              "type": "string"
+            },
+            {
+              "id": "eb724988-8cff-4af7-a652-84c3282e5143",
+              "name": "correlationId",
+              "value": "={{ $('When Executed by Another Workflow').first().json.correlationId }}",
+              "type": "string"
+            },
+            {
+              "id": "ee3f28db-bcf5-409a-8e3d-1fd073b9d223",
+              "name": "errorCode",
+              "value": "GOOGLE_SHEETS_WRITE_FAILED",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        704,
+        32
+      ],
+      "id": "a3c3a8e6-9e53-4657-9fcb-8b701ed795da",
+      "name": "Report Google Sheets Error"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Prepare Row": {
+      "main": [
+        [
+          {
+            "node": "Add Row to CheckOut",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add Row to CheckOut": {
+      "main": [
+        [
+          {
+            "node": "Report Success",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Report Google Sheets Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Validate Song Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Song Input": {
+      "main": [
+        [
+          {
+            "node": "Prepare Row",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Report Validation Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Report Validation Error": {
+      "main": [
+        []
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "versionId": "79a433de-4e0e-4b2c-9ca8-29c6f92f1ffb",
+  "meta": {
+    "instanceId": "ee7929348a177b2e5f17327c04c47f3b7fbd1ed9e8e274afc5452b8274a5d2f8"
+  },
+  "nodeGroups": [],
+  "id": "KMt2vl2zHu8FU9Rk",
+  "tags": []
+}

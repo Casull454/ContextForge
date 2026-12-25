@@ -13,7 +13,7 @@
       "typeVersion": 2.3,
       "position": [
         0,
-        0
+        256
       ],
       "id": "f9a14ffb-7747-4192-9164-992fdb04de79",
       "name": "Webhook",
@@ -52,6 +52,31 @@
               },
               "renameOutput": true,
               "outputKey": "Add Song"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "63541c3a-9647-4642-bb07-ee0dba530b6e",
+                    "leftValue": "={{ ($json.body?.command ?? '').trim().toLowerCase() }}",
+                    "rightValue": "check movie",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Check Movie"
             }
           ]
         },
@@ -61,7 +86,7 @@
       "typeVersion": 3.5,
       "position": [
         448,
-        0
+        256
       ],
       "id": "d649ad5c-a439-4b6e-93ff-cfa89616bd28",
       "name": "Switch"
@@ -115,7 +140,7 @@
       "typeVersion": 1.4,
       "position": [
         672,
-        0
+        160
       ],
       "id": "ea9c66b3-e7b4-4ba5-ae34-fd09c1a8a3ec",
       "name": "Execute Add Song",
@@ -134,7 +159,7 @@
       "typeVersion": 1.5,
       "position": [
         1120,
-        0
+        224
       ],
       "id": "1721adaf-452f-4619-be69-fc4d514d5eb2",
       "name": "Respond to Webhook"
@@ -174,7 +199,7 @@
       "typeVersion": 3.5,
       "position": [
         224,
-        0
+        256
       ],
       "id": "15b731f5-8877-4fba-bd21-d5492f46f9f1",
       "name": "Initialize Request Context"
@@ -225,6 +250,62 @@
       ],
       "id": "ac38d18b-15f7-4f58-a950-6802267ab9a0",
       "name": "Report Child Workflow Error"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "LGbG59VxeWhxHTTN",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/LGbG59VxeWhxHTTN",
+          "cachedResultName": "CF-02 | Plex Movie Lookup"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "body": "={{ $json.body }}",
+            "correlationId": "={{ $('Initialize Request Context').first().json.correlationId }}"
+          },
+          "matchingColumns": [
+            "body"
+          ],
+          "schema": [
+            {
+              "id": "body",
+              "displayName": "body",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object",
+              "removed": false
+            },
+            {
+              "id": "correlationId",
+              "displayName": "correlationId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        672,
+        368
+      ],
+      "id": "8b418682-0d37-4f16-adff-b1586a769397",
+      "name": "Execute Check Movie",
+      "onError": "continueErrorOutput",
+      "notes": "On Error to Continue (using error output) allows the orchestrator to handle unexpected child workflow failures and return a standardized error response"
     }
   ],
   "pinData": {},
@@ -245,6 +326,13 @@
         [
           {
             "node": "Execute Add Song",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Execute Check Movie",
             "type": "main",
             "index": 0
           }
@@ -290,6 +378,24 @@
           }
         ]
       ]
+    },
+    "Execute Check Movie": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Report Child Workflow Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "active": true,
@@ -297,7 +403,7 @@
     "executionOrder": "v1",
     "binaryMode": "separate"
   },
-  "versionId": "4ff3dafe-ccb5-4607-b7a7-3eecc538dba7",
+  "versionId": "43133135-05ba-49ee-872e-5938d0c7cf15",
   "meta": {
     "templateCredsSetupCompleted": true,
     "instanceId": "ee7929348a177b2e5f17327c04c47f3b7fbd1ed9e8e274afc5452b8274a5d2f8"

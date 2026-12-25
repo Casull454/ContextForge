@@ -36,7 +36,7 @@ flowchart TD
 |---|---|---|---|
 | CF-00 | ContextForge Orchestrator | Command routing and execution management | Operational |
 | CF-01 | Add Song to CheckOut | Add songs to a Google Sheets discovery list | Operational |
-| TBD | Plex Movie Lookup | Query the personal movie catalog and enrich results | Planned |
+| CF-02 | Plex Movie Lookup | Plex catalog search, OMDb metadata enrichment, and formatted HTML email reporting | Operational |
 
 ## Engineering Standards
 
@@ -129,14 +129,21 @@ ContextForge/
 - [x] Dependency failure handling
 - [x] Execution traceability
 - [x] Unexpected child workflow failure handling
-- [ ] Git-based workflow version control
-- [ ] Centralized error code catalog
+- [x] Git-based workflow version control
+- [x] Centralized error code catalog
+- [x] Plex media catalog integration
+- [x] OMDb movie metadata enrichment
+- [x] HTML email report generation
+- [x] Gmail integration
+- [x] External dependency failure testing
 - [ ] Automated regression testing
-- [ ] Plex media catalog integration
 - [ ] AI-assisted information retrieval
 - [ ] Local AI model integration
 - [ ] Personal document intelligence
 - [ ] Dedicated mobile application
+- [ ] Movie title disambiguation
+- [ ] AI-powered personalized movie recommendations
+- [ ] Dynamic Plex endpoint discovery
 
 ## Project Status
 

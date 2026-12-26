@@ -459,8 +459,14 @@
             {
               "id": "d3eba37e-eb50-4c41-84a0-91ac6c80de63",
               "name": "plex",
-              "value": "={{ {     owned: $('Report Lookup Success').first().json.matches.some(         m => m.title.trim().toLowerCase() === $json.Title.trim().toLowerCase()             && String(m.year) === $json.Year     ),     titleMatches: $('Report Lookup Success').first().json.matches } }}",
+              "value": "={{ {     owned: $('Report Lookup Success').first().json.matches.some(         m => m.title.trim().toLowerCase() === $json.Title.trim().toLowerCase()             && Math.abs(Number(m.year) - Number($json.Year)) <= 2     ),     titleMatches: $('Report Lookup Success').first().json.matches } }}",
               "type": "object"
+            },
+            {
+              "id": "930e4566-c776-485f-8d9f-764e60ae3176",
+              "name": "=owned",
+              "value": "={{ $('Report Lookup Success').item.json.owned }}",
+              "type": "boolean"
             }
           ]
         },
@@ -960,7 +966,7 @@
     "executionOrder": "v1",
     "binaryMode": "separate"
   },
-  "versionId": "6518cef8-c6c2-4d39-904c-7cde54c4c5c1",
+  "versionId": "c520497f-9771-43df-9367-79a51dcfd497",
   "meta": {
     "templateCredsSetupCompleted": true,
     "instanceId": "ee7929348a177b2e5f17327c04c47f3b7fbd1ed9e8e274afc5452b8274a5d2f8"

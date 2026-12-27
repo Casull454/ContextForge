@@ -19,7 +19,7 @@
       "typeVersion": 1.3,
       "position": [
         -256,
-        480
+        576
       ],
       "id": "fa6a68e1-3850-4e04-8181-e296e4cbf5ca",
       "name": "When Executed by Another Workflow"
@@ -53,7 +53,7 @@
       "typeVersion": 2.4,
       "position": [
         -32,
-        480
+        576
       ],
       "id": "6f376208-8c3d-490a-8a3b-564ddc85c8ef",
       "name": "Validate Movie Input"
@@ -100,32 +100,40 @@
       "typeVersion": 3.5,
       "position": [
         192,
-        576
+        672
       ],
       "id": "ac21a22c-ff15-4407-8935-c4c0bb53956e",
       "name": "Report Validation Error"
     },
     {
       "parameters": {
-        "url": "https://70-188-200-92.ca6f878aef1843ca83ced60bfb85fb11.plex.direct:18181/library/sections/1/all",
+        "url": "={{ $json.baseUrl + '/library/sections/1/all' }}",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
         "sendQuery": true,
         "queryParameters": {
           "parameters": [
             {
-              "name": "title",
-              "value": "={{ $json.body.movie.trim() }}"
+              "name": "=title",
+              "value": "={{ $('When Executed by Another Workflow').first().json.body.movie.trim() }}"
             }
           ]
         },
-        "options": {}
+        "options": {
+          "allowUnauthorizedCerts": false,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          },
+          "timeout": 5000
+        }
       },
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
       "position": [
-        192,
-        384
+        640,
+        288
       ],
       "id": "8be1d59c-6813-403d-aeed-f929d6ab5e27",
       "name": "Search Plex Catalog",
@@ -166,7 +174,7 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.4,
       "position": [
-        416,
+        1536,
         288
       ],
       "id": "a5693c26-56c3-4763-9707-d07e62343c61",
@@ -207,7 +215,7 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.5,
       "position": [
-        640,
+        1760,
         192
       ],
       "id": "61ba6f1e-a853-4f4b-95e8-7c27f683e767",
@@ -248,7 +256,7 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.5,
       "position": [
-        640,
+        1760,
         384
       ],
       "id": "bea33f87-55a5-42f5-afa7-5215fce57d78",
@@ -295,8 +303,8 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.5,
       "position": [
-        416,
-        480
+        1536,
+        496
       ],
       "id": "4b5b0372-054e-4a7e-920d-cedf49f12715",
       "name": "Report Plex Error"
@@ -349,7 +357,7 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.5,
       "position": [
-        864,
+        1984,
         288
       ],
       "id": "afccff63-3415-4ceb-8e73-5ec6ce7e0fa3",
@@ -386,7 +394,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
       "position": [
-        1088,
+        2208,
         288
       ],
       "id": "f36b48c8-dbda-414d-be4d-723843966a62",
@@ -428,7 +436,7 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.4,
       "position": [
-        1312,
+        2432,
         208
       ],
       "id": "143d6d60-033f-42d9-8939-2e23b017b01c",
@@ -475,7 +483,7 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.5,
       "position": [
-        1536,
+        2656,
         64
       ],
       "id": "29bee75c-2968-4be6-b5b3-c4e08fe839dd",
@@ -522,7 +530,7 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.5,
       "position": [
-        1760,
+        2880,
         480
       ],
       "id": "b2bef0c5-2688-4f84-bbf6-bb9b43d813b5",
@@ -569,7 +577,7 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.5,
       "position": [
-        1760,
+        2880,
         256
       ],
       "id": "cef5cb17-fb6b-4612-b62d-f8a30bc09972",
@@ -603,7 +611,7 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.4,
       "position": [
-        1536,
+        2656,
         304
       ],
       "id": "73695afd-2a8c-4f64-8111-568d54268a9c",
@@ -617,7 +625,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1760,
+        2880,
         64
       ],
       "id": "32f2f9db-c540-4409-9a55-2bd7db544438",
@@ -636,7 +644,7 @@
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.3,
       "position": [
-        1984,
+        3104,
         64
       ],
       "id": "acca9aa3-dd52-4e0d-9b49-51788af86ad2",
@@ -649,53 +657,6 @@
         }
       },
       "onError": "continueErrorOutput"
-    },
-    {
-      "parameters": {
-        "assignments": {
-          "assignments": [
-            {
-              "id": "8aea9a7d-e087-4f6a-b2b4-f3e7b75f6db7",
-              "name": "success",
-              "value": false,
-              "type": "boolean"
-            },
-            {
-              "id": "006549f8-7571-426f-a76b-d8be56fcba65",
-              "name": "statusCode",
-              "value": 502,
-              "type": "number"
-            },
-            {
-              "id": "488d5f81-8b1d-457d-85d7-d3fab9240c3d",
-              "name": "errorCode",
-              "value": "EMAIL_DELIVERY_FAILED",
-              "type": "string"
-            },
-            {
-              "id": "0d7a3221-dbb6-49be-ba33-c642b0133964",
-              "name": "message",
-              "value": "Unable to send the movie report email.",
-              "type": "string"
-            },
-            {
-              "id": "937582e4-fe55-4f91-920b-f3e2c61ae02b",
-              "name": "correlationId",
-              "value": "={{ $('Generate Movie Report HTML').first().json.correlationId }}",
-              "type": "string"
-            }
-          ]
-        },
-        "options": {}
-      },
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.5,
-      "position": [
-        2208,
-        160
-      ],
-      "id": "a962691d-911e-475a-b75b-ed4e16918a48",
-      "name": "Edit Fields"
     },
     {
       "parameters": {
@@ -738,7 +699,7 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.5,
       "position": [
-        2208,
+        3328,
         -32
       ],
       "id": "0597755b-3b0f-4e87-935e-4c3cfe2e5846",
@@ -759,6 +720,293 @@
       ],
       "id": "f9b39fac-5fa8-406f-80b7-c0906054b5c3",
       "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "ocq26ePDuIMw15sS",
+          "mode": "list",
+          "cachedResultName": "CF_PlexEndpoints",
+          "cachedResultUrl": "/projects/GWtqh2Vpelylncq1/datatables/ocq26ePDuIMw15sS"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "serverId",
+              "keyValue": "={{ $vars.CF_PLEX_SERVER_ID }}"
+            }
+          ]
+        },
+        "limit": 1
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        192,
+        480
+      ],
+      "id": "31aa22cf-9965-4474-ab3e-45c46fc3d943",
+      "name": "Get Cached Plex Endpoint",
+      "alwaysOutputData": true,
+      "notes": "Under Settings, enable Always Output Data so an empty cache doesn't silently terminate workflow execution. We'll handle that condition explicitly."
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "555d070f-bf39-45fe-b22a-440b4fbd98bd",
+              "leftValue": "={{ $json.serverId === $vars.CF_PLEX_SERVER_ID &&\n   /^https:\\/\\/\\d{1,3}(?:-\\d{1,3}){3}\\.ca6f878aef1843ca83ced60bfb85fb11\\.plex\\.direct:\\d{1,5}$/\n   .test($json.baseUrl ?? '') }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        416,
+        480
+      ],
+      "id": "e748e424-807b-4ab5-9def-4104e8336311",
+      "name": "Cached Plex Endpoint Valid"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "OgwiYREhQ9xLltMF",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/OgwiYREhQ9xLltMF",
+          "cachedResultName": "CF-UTIL-01 | Resolve Plex Endpoint"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "serverId": "={{ $vars.CF_PLEX_SERVER_ID }}",
+            "correlationId": "={{ $('When Executed by Another Workflow').first().json.correlationId }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "serverId",
+              "displayName": "serverId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "correlationId",
+              "displayName": "correlationId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        864,
+        544
+      ],
+      "id": "7afed690-978a-4fb8-928c-ec88f6a456df",
+      "name": "Resolve Plex Endpoint",
+      "notes": "Both missing cached endpoints and failed Plex requests will now initiate automatic endpoint recovery."
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "711f70a8-204a-4bf6-b256-c579a7d0a689",
+              "leftValue": "={{ $json.success === true && $json.serverId === $vars.CF_PLEX_SERVER_ID && !!$json.baseUrl }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1088,
+        544
+      ],
+      "id": "7386fbd0-e0f5-42b4-ae4b-4f9a6ce53702",
+      "name": "Endpoint Recovery Successful",
+      "notes": "The true branch will retry the movie search exactly once; the false branch will report the recovery failure."
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.baseUrl + '/library/sections/1/all' }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "=title",
+              "value": "={{ $('When Executed by Another Workflow').first().json.body.movie.trim() }}"
+            }
+          ]
+        },
+        "options": {
+          "allowUnauthorizedCerts": false,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          },
+          "timeout": 5000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1312,
+        448
+      ],
+      "id": "3b08e603-88b4-4613-906d-9b9821a7f60d",
+      "name": "Retry Plex Catalog Search",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "z9PcF323Xq7WkFSL",
+          "name": "Plex Server Authentication"
+        }
+      },
+      "onError": "continueErrorOutput",
+      "notes": "Plex server being down doesn't mean this is a movie that's not on my Plex server"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "3258eb8b-706a-47ef-9364-0ef1843b5bb6",
+              "name": "success",
+              "value": false,
+              "type": "boolean"
+            },
+            {
+              "id": "d9ae813a-40cd-492f-88fa-7321165fe2bc",
+              "name": "statusCode",
+              "value": "={{ $json.statusCode === 500 || $json.statusCode === 400 ? 500 : 502 }}",
+              "type": "number"
+            },
+            {
+              "id": "a223b650-4bfb-4be4-8109-dc205109d003",
+              "name": "errorCode",
+              "value": "={{ $json.errorCode === 'PLEX_ENDPOINT_CACHE_WRITE_FAILED' ? $json.errorCode : ($json.statusCode === 400 ? 'INTERNAL_ERROR' : 'PLEX_ENDPOINT_RESOLUTION_FAILED') }}",
+              "type": "string"
+            },
+            {
+              "id": "e595efde-2243-4175-854e-7329ed4a5be5",
+              "name": "message",
+              "value": "Unable to restore Plex connectivity.",
+              "type": "string"
+            },
+            {
+              "id": "69a58fa4-9b87-44a7-aba9-3f5adac764e2",
+              "name": "correlationId",
+              "value": "={{ $('When Executed by Another Workflow').first().json.correlationId }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1312,
+        640
+      ],
+      "id": "4f1e8526-d9b3-49b7-80b0-2a0e506e7eaf",
+      "name": "Report Endpoint Recovery Failure",
+      "notes": "Disable Include Other Input Fields.: This preserves the distinction between internal configuration or cache failures and external Plex connectivity failures without exposing internal endpoint details."
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "8aea9a7d-e087-4f6a-b2b4-f3e7b75f6db7",
+              "name": "success",
+              "value": false,
+              "type": "boolean"
+            },
+            {
+              "id": "006549f8-7571-426f-a76b-d8be56fcba65",
+              "name": "statusCode",
+              "value": 502,
+              "type": "number"
+            },
+            {
+              "id": "488d5f81-8b1d-457d-85d7-d3fab9240c3d",
+              "name": "errorCode",
+              "value": "EMAIL_DELIVERY_FAILED",
+              "type": "string"
+            },
+            {
+              "id": "0d7a3221-dbb6-49be-ba33-c642b0133964",
+              "name": "message",
+              "value": "Unable to send the movie report email.",
+              "type": "string"
+            },
+            {
+              "id": "937582e4-fe55-4f91-920b-f3e2c61ae02b",
+              "name": "correlationId",
+              "value": "={{ $('Generate Movie Report HTML').first().json.correlationId }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        3328,
+        160
+      ],
+      "id": "a962691d-911e-475a-b75b-ed4e16918a48",
+      "name": "Report Email Error"
     }
   ],
   "pinData": {},
@@ -778,7 +1026,7 @@
       "main": [
         [
           {
-            "node": "Search Plex Catalog",
+            "node": "Get Cached Plex Endpoint",
             "type": "main",
             "index": 0
           }
@@ -803,7 +1051,7 @@
         ],
         [
           {
-            "node": "Report Plex Error",
+            "node": "Resolve Plex Endpoint",
             "type": "main",
             "index": 0
           }
@@ -953,7 +1201,83 @@
         ],
         [
           {
-            "node": "Edit Fields",
+            "node": "Report Email Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Cached Plex Endpoint": {
+      "main": [
+        [
+          {
+            "node": "Cached Plex Endpoint Valid",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cached Plex Endpoint Valid": {
+      "main": [
+        [
+          {
+            "node": "Search Plex Catalog",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Resolve Plex Endpoint",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Resolve Plex Endpoint": {
+      "main": [
+        [
+          {
+            "node": "Endpoint Recovery Successful",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Endpoint Recovery Successful": {
+      "main": [
+        [
+          {
+            "node": "Retry Plex Catalog Search",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Report Endpoint Recovery Failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Retry Plex Catalog Search": {
+      "main": [
+        [
+          {
+            "node": "Movie Found in Plex",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Report Plex Error",
             "type": "main",
             "index": 0
           }
@@ -966,7 +1290,7 @@
     "executionOrder": "v1",
     "binaryMode": "separate"
   },
-  "versionId": "c520497f-9771-43df-9367-79a51dcfd497",
+  "versionId": "663b97f7-e4dc-48f9-b831-975c83553efe",
   "meta": {
     "templateCredsSetupCompleted": true,
     "instanceId": "ee7929348a177b2e5f17327c04c47f3b7fbd1ed9e8e274afc5452b8274a5d2f8"

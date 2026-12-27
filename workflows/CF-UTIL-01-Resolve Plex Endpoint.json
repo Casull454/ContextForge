@@ -1,0 +1,704 @@
+{
+  "name": "CF-UTIL-01 | Resolve Plex Endpoint",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "serverId"
+            },
+            {
+              "name": "correlationId"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        272
+      ],
+      "id": "0931c0af-8046-4911-89e6-f86bc873e993",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "url": "https://plex.tv/api/resources?includeHttps=1",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          },
+          "response": {
+            "response": {
+              "responseFormat": "text"
+            }
+          },
+          "timeout": 5000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        448,
+        176
+      ],
+      "id": "4b493d66-895c-4e1f-a5da-3deb5abd1757",
+      "name": "Discover Plex Resources",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "z9QXp3zk0as9sieq",
+          "name": "Plex Discovery Authentication"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.xml",
+      "typeVersion": 1,
+      "position": [
+        672,
+        96
+      ],
+      "id": "316bf90f-ea46-454f-b6bb-f15b0d91b331",
+      "name": "Parse Plex Resources",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "/*\n * Secure Plex Endpoint Validation\n *\n * The discovered endpoint must:\n * - Belong to the requested Plex server.\n * - Use HTTPS.\n * - Be a remote, non-relay connection.\n * - Match the trusted Plex certificate hostname suffix.\n * - Contain a valid IPv4 address representation and port.\n *\n * The public IP address and port may change dynamically.\n * The certificate hostname suffix is intentionally fixed\n * for security. If Plex changes this identifier, discovery\n * will fail safely.\n *\n * Authentication tokens are excluded from the output.\n * Connectivity and server identity must be verified before\n * updating the cached endpoint.\n */\n\nconst request = $('When Executed by Another Workflow').first().json;\nconst response = $input.first().json;\n\nconst asArray = value =>\n    Array.isArray(value) ? value : value ? [value] : [];\n\nconst attributes = element => element.$ ?? element;\n\n// Restrict connections to the trusted Plex certificate hostname suffix.\nconst trustedEndpoint =\n    /^https:\\/\\/(\\d{1,3}(?:-\\d{1,3}){3})\\.ca6f878aef1843ca83ced60bfb85fb11\\.plex\\.direct:(\\d{1,5})\\/?$/i;\n\nconst containers = asArray(\n    response.MediaContainer ?? response.data?.MediaContainer\n);\n\nconst devices = containers.flatMap(c => asArray(c.Device));\n\nconst server = devices.find(device => {\n    const a = attributes(device);\n\n    return a.clientIdentifier === request.serverId &&\n        String(a.provides).split(',').includes('server');\n});\n\nconst connections = asArray(server?.Connection)\n    .map(attributes)\n    .filter(c => {\n        const match = trustedEndpoint.exec(String(c.uri ?? ''));\n\n        return match !== null &&\n            String(c.local) === '0' &&\n            c.protocol === 'https' &&\n            !['1', 'true'].includes(String(c.relay).toLowerCase()) &&\n            match[1].split('-').every(n => Number(n) <= 255) &&\n            Number(match[2]) > 0 &&\n            Number(match[2]) <= 65535;\n    });\n\nconst baseUrl = connections.length > 0\n    ? connections[0].uri.replace(/\\/$/, '')\n    : null;\n\nreturn [{\n    json: {\n        serverId: request.serverId,\n        correlationId: request.correlationId,\n        endpointFound: baseUrl !== null,\n        baseUrl\n    }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        896,
+        32
+      ],
+      "id": "90a24de4-683e-4ba0-974e-21adf32627c4",
+      "name": "Extract Secure Plex Endpoint",
+      "notes": "This node will identify your specific Plex server, select a secure public endpoint, and discard all unnecessary data, including authentication tokens."
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "0d813d0c-dd26-4501-83e7-bc5d6eb98439",
+              "leftValue": "={{ $json.endpointFound }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1120,
+        32
+      ],
+      "id": "e4c22909-0681-44fe-b67a-f0b97c6c878b",
+      "name": "Secure Endpoint Found",
+      "notes": "The true branch will verify connectivity and server identity; the false branch will return a standardized discovery failure response."
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.baseUrl + '/' }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "allowUnauthorizedCerts": false,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          },
+          "timeout": 5000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1344,
+        -48
+      ],
+      "id": "12369893-5e8f-4496-a116-f42e475e8c70",
+      "name": "Verify Plex Server",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "z9PcF323Xq7WkFSL",
+          "name": "Plex Server Authentication"
+        }
+      },
+      "onError": "continueErrorOutput",
+      "notes": "Plex's authenticated root endpoint returns the server's machineIdentifier, allowing us to verify connectivity, authentication, and server identity before updating the cache.\n\nLeave Ignore SSL Issues disabled so n8n validates the server's TLS certificate.\n\nSetting \"Ignore SSL Issues\": Enabling that option would allow connections to servers presenting invalid certificates, potentially exposing your Plex authentication token to an impersonating server."
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "c84e82d5-f7e9-4944-85c6-c88808bde728",
+              "leftValue": "={{ $json.MediaContainer?.machineIdentifier === $('Extract Secure Plex Endpoint').first().json.serverId }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1568,
+        -48
+      ],
+      "id": "0b336fa9-e160-4c6e-8918-df740d36a41f",
+      "name": "Server Identity Verified",
+      "notes": "Only the true branch will be permitted to update our cached Plex endpoint."
+    },
+    {
+      "parameters": {
+        "operation": "upsert",
+        "dataTableId": {
+          "__rl": true,
+          "value": "ocq26ePDuIMw15sS",
+          "mode": "list",
+          "cachedResultName": "CF_PlexEndpoints",
+          "cachedResultUrl": "/projects/GWtqh2Vpelylncq1/datatables/ocq26ePDuIMw15sS"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "serverId",
+              "keyValue": "={{ $('Extract Secure Plex Endpoint').first().json.serverId }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "serverId": "={{ $('Extract Secure Plex Endpoint').first().json.serverId }}",
+            "baseUrl": "={{ $('Extract Secure Plex Endpoint').first().json.baseUrl }}",
+            "lastVerifiedAt": "={{ $now.toISO() }}",
+            "lastUpdatedAt": "={{ $now.toISO() }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "serverId",
+              "displayName": "serverId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "baseUrl",
+              "displayName": "baseUrl",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "lastVerifiedAt",
+              "displayName": "lastVerifiedAt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "lastUpdatedAt",
+              "displayName": "lastUpdatedAt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "dryRun": false
+        }
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1792,
+        -96
+      ],
+      "id": "98ff61e3-eaf9-4207-afab-c197aec790d0",
+      "name": "Update Plex Endpoint Cache",
+      "onError": "continueErrorOutput",
+      "notes": "Upsert updates the existing server record or inserts one if it doesn't exist. The cache is updated only after successful connectivity and identity verification."
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d47804d2-e542-4d62-9a88-77b7385130bc",
+              "name": "success",
+              "value": true,
+              "type": "boolean"
+            },
+            {
+              "id": "061fe147-9d97-4cf8-a11b-9a829f959dde",
+              "name": "statusCode",
+              "value": 200,
+              "type": "number"
+            },
+            {
+              "id": "fac40c3e-27a6-44df-ac5a-137843aa1281",
+              "name": "errorCode",
+              "value": "={{ null }}",
+              "type": "string"
+            },
+            {
+              "id": "86f12d30-9f63-4270-902e-24dac433c763",
+              "name": "message",
+              "value": "Plex endpoint verified and cached.",
+              "type": "string"
+            },
+            {
+              "id": "ae45c821-dc1d-4a04-a0d7-581bc8831d8d",
+              "name": "correlationId",
+              "value": "={{ $('Extract Secure Plex Endpoint').first().json.correlationId }}",
+              "type": "string"
+            },
+            {
+              "id": "30a0f49a-f8bc-4d89-93fa-5f008f2e1aac",
+              "name": "serverId",
+              "value": "={{ $('Extract Secure Plex Endpoint').first().json.serverId }}",
+              "type": "string"
+            },
+            {
+              "id": "0ef9dc66-6398-416f-9d95-19f3632ce808",
+              "name": "baseUrl",
+              "value": "={{ $('Extract Secure Plex Endpoint').first().json.baseUrl }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        2016,
+        -192
+      ],
+      "id": "a0098d1d-2d18-48f8-a49a-3fdf2cac2d44",
+      "name": "Report Endpoint Success",
+      "notes": "The calling workflow can now consume the newly verified baseUrl when retrying its Plex request."
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ff687577-53ef-4531-b8ef-8e427ec3cbfb",
+              "name": "success",
+              "value": false,
+              "type": "boolean"
+            },
+            {
+              "id": "934c20e4-3bc6-415a-97dd-0af61cb998c6",
+              "name": "statusCode",
+              "value": 502,
+              "type": "number"
+            },
+            {
+              "id": "11aa1456-5024-4415-a1d1-ba70f1be8047",
+              "name": "errorCode",
+              "value": "PLEX_ENDPOINT_RESOLUTION_FAILED",
+              "type": "string"
+            },
+            {
+              "id": "dfa78d6f-fed4-40c8-af67-0bfa1242f2ea",
+              "name": "message",
+              "value": "Unable to discover or verify the Plex server endpoint.",
+              "type": "string"
+            },
+            {
+              "id": "cb7e373b-4741-44ec-9821-33fb317b6b6b",
+              "name": "correlationId",
+              "value": "={{ $('When Executed by Another Workflow').first().json.correlationId }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1792,
+        272
+      ],
+      "id": "ab00a17c-d8a6-4a32-8704-b93e3d182b75",
+      "name": "Report Endpoint Failure",
+      "notes": "The existing cached URL will remain unchanged if discovery or verification fails."
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "11c36bb5-5088-437a-bb09-d5720f300116",
+              "name": "success",
+              "value": false,
+              "type": "boolean"
+            },
+            {
+              "id": "bc0a918e-f139-4a08-bca6-c3e5ad2d33d0",
+              "name": "statusCode",
+              "value": 500,
+              "type": "number"
+            },
+            {
+              "id": "718f4223-6d3a-4bd4-9090-b0a54c1159f8",
+              "name": "errorCode",
+              "value": "PLEX_ENDPOINT_CACHE_WRITE_FAILED",
+              "type": "string"
+            },
+            {
+              "id": "747f890c-a187-40c1-b0e8-890daf27ff2a",
+              "name": "message",
+              "value": "Unable to update the Plex endpoint cache.",
+              "type": "string"
+            },
+            {
+              "id": "00e94acf-8a32-42ad-9873-6336fbb57007",
+              "name": "correlationId",
+              "value": "={{ $('When Executed by Another Workflow').first().json.correlationId }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        2016,
+        0
+      ],
+      "id": "c0b7de39-857d-42d1-a594-c27115c63b74",
+      "name": "Report Cache Error"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "dd7642ac-5eeb-48d8-b13b-76ea0aec4cee",
+              "leftValue": "={{ typeof $json.serverId === 'string' &&    $json.serverId.trim().length > 0 &&    typeof $json.correlationId === 'string' &&    $json.correlationId.trim().length > 0 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        224,
+        272
+      ],
+      "id": "18964458-1878-49ea-ab1b-be07b6788f63",
+      "name": "Validate Endpoint Request",
+      "notes": "This prevents unnecessary external API requests when the utility receives invalid input."
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "17858026-1962-4d2e-87e3-c14d6976f680",
+              "name": "success",
+              "value": false,
+              "type": "boolean"
+            },
+            {
+              "id": "b4504756-718b-4420-830e-d5c0567910d1",
+              "name": "statusCode",
+              "value": 400,
+              "type": "number"
+            },
+            {
+              "id": "c64d9846-58a5-440d-8257-621fc9ae45d5",
+              "name": "errorCode",
+              "value": "INVALID_PLEX_ENDPOINT_INPUT",
+              "type": "string"
+            },
+            {
+              "id": "224d82e7-e577-4499-8db6-25056757cc4c",
+              "name": "message",
+              "value": "A valid server ID and correlation ID are required.",
+              "type": "string"
+            },
+            {
+              "id": "0319b93c-c195-49ea-adae-f551a21c4fd3",
+              "name": "correlationId",
+              "value": "={{ $json.correlationId ?? null }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        448,
+        368
+      ],
+      "id": "cf73d6c5-d133-499d-bbf2-5937e0bbf499",
+      "name": "Validate Endpoint Request1"
+    },
+    {
+      "parameters": {
+        "content": "## CF-UTIL-01 | Resolve Plex Endpoint\n\n**Purpose:** Discover, verify and cache the current HTTPS endpoint\nfor an authorized Plex Media Server.\n\n**Trigger:** When Executed by Another Workflow.\n\n**Input Schema:**\n- `serverId` (String): Plex server clientIdentifier.\n- `correlationId` (String): Original request identifier.\n\n**Processing:**\n1. Validate input parameters.\n2. Retrieve Plex resource discovery information.\n3. Convert XML response to JSON.\n4. Identify the requested Plex server.\n5. Select a trusted remote HTTPS endpoint.\n6. Verify authentication, connectivity and server identity.\n7. Upsert the verified endpoint into the Data Table.\n8. Return a standardized response.\n\n**Dependencies:**\n- `CF_PLEX_SERVER_ID` — Caller configuration variable.\n- `CF_PlexEndpoints` — Persistent endpoint cache.\n- Plex Discovery Authentication credential.\n- Plex Server Authentication credential.\n\n**Response Contract:**\n\n| Status | Error Code |\n|---|---|\n| 200 | null |\n| 400 | INVALID_PLEX_ENDPOINT_INPUT |\n| 502 | PLEX_ENDPOINT_RESOLUTION_FAILED |\n| 500 | PLEX_ENDPOINT_CACHE_WRITE_FAILED |\n\nSuccessful responses additionally include `serverId`\nand `baseUrl` for internal workflow consumption.\n\n**Credential and Token Protection:**\n- Authentication tokens are stored exclusively in n8n Credentials.\n- Discovery and server authentication use separate credentials.\n- Credential usage is restricted to approved domains.\n- Discovered endpoints must match the trusted Plex certificate suffix.\n- HTTPS certificate validation is enforced.\n- HTTP redirects are disabled.\n- Discovery responses may contain sensitive authentication tokens.\n- Never pin raw discovery or parsed resource data.\n- Successful, failed and manual execution history saving is disabled.\n- Execution progress saving is disabled.\n- Authentication tokens are excluded from utility responses.\n- Never commit token-containing execution data to Git.\n\n**Resilience:**\n- HTTP request timeout: 5000 milliseconds per request.\n- Cache updates occur only after successful endpoint verification.\n- Failed discovery or verification preserves the existing cache.\n- Calling workflows may retry their original request once.\n\n**Known Limitations:**\n- Supports direct remote IPv4 HTTPS connections.\n- A changed Plex certificate identifier requires manual\n  configuration updates.\n- Execution history is intentionally limited for security.\n\n**Verification:**\n- Successful endpoint discovery and cache update.\n- Invalid input rejection.\n- Unknown server identifier handling.\n- Server identity verification failure.\n- Discovery service failure.\n- Cache write failure.\n- End-to-end recovery through CF-02.\n",
+        "height": 816,
+        "width": 1312,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        320,
+        -896
+      ],
+      "id": "bec015f2-916e-47f8-895c-3e0478278537",
+      "name": "Sticky Note"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Validate Endpoint Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Discover Plex Resources": {
+      "main": [
+        [
+          {
+            "node": "Parse Plex Resources",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Report Endpoint Failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Plex Resources": {
+      "main": [
+        [
+          {
+            "node": "Extract Secure Plex Endpoint",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Report Endpoint Failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Secure Plex Endpoint": {
+      "main": [
+        [
+          {
+            "node": "Secure Endpoint Found",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Secure Endpoint Found": {
+      "main": [
+        [
+          {
+            "node": "Verify Plex Server",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Report Endpoint Failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify Plex Server": {
+      "main": [
+        [
+          {
+            "node": "Server Identity Verified",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Server Identity Verified": {
+      "main": [
+        [
+          {
+            "node": "Update Plex Endpoint Cache",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Report Endpoint Failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Plex Endpoint Cache": {
+      "main": [
+        [
+          {
+            "node": "Report Endpoint Success",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Report Cache Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Endpoint Request": {
+      "main": [
+        [
+          {
+            "node": "Discover Plex Resources",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Validate Endpoint Request1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "saveDataErrorExecution": "none",
+    "saveDataSuccessExecution": "none",
+    "saveExecutionProgress": false,
+    "saveManualExecutions": false,
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "versionId": "04891c76-54f7-48e1-9773-94f431279f41",
+  "meta": {
+    "instanceId": "ee7929348a177b2e5f17327c04c47f3b7fbd1ed9e8e274afc5452b8274a5d2f8"
+  },
+  "nodeGroups": [],
+  "id": "OgwiYREhQ9xLltMF",
+  "tags": []
+}

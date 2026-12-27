@@ -37,6 +37,7 @@ flowchart TD
 | CF-00 | ContextForge Orchestrator | Command routing and execution management | Operational |
 | CF-01 | Add Song to CheckOut | Add songs to a Google Sheets discovery list | Operational |
 | CF-02 | Plex Movie Lookup | Plex catalog search, OMDb metadata enrichment, and formatted HTML email reporting | Operational |
+| CF-UTIL-01 | Resolve Plex Endpoint
 
 ## Engineering Standards
 
@@ -80,6 +81,7 @@ ContextForge/
 ├── workflows/
 │   ├── CF-00-Orchestrator.json
 │   └── CF-01-AddSongToCheckOut.json
+│   └── CF-UTIL-01-Resolve Plex Endpoint.json
 ├── docs/
 │   ├── architecture/
 │   ├── contracts/

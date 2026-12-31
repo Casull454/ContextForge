@@ -19,7 +19,7 @@
       "typeVersion": 1.3,
       "position": [
         -256,
-        576
+        352
       ],
       "id": "fa6a68e1-3850-4e04-8181-e296e4cbf5ca",
       "name": "When Executed by Another Workflow"
@@ -53,57 +53,10 @@
       "typeVersion": 2.4,
       "position": [
         -32,
-        576
+        352
       ],
       "id": "6f376208-8c3d-490a-8a3b-564ddc85c8ef",
       "name": "Validate Movie Input"
-    },
-    {
-      "parameters": {
-        "assignments": {
-          "assignments": [
-            {
-              "id": "47a068e1-4a9d-4dbf-a6cb-e6bf65170b06",
-              "name": "success",
-              "value": false,
-              "type": "boolean"
-            },
-            {
-              "id": "923018db-a4dc-4ea0-a27e-bdf7bd92b236",
-              "name": "errorCode",
-              "value": "INVALID_MOVIE_INPUT",
-              "type": "string"
-            },
-            {
-              "id": "d1f759d4-1b9e-46ff-9348-6c4f2cc25e8b",
-              "name": "message",
-              "value": "A non-empty movie title is required.",
-              "type": "string"
-            },
-            {
-              "id": "100ab088-bff3-410a-8b44-12b684007156",
-              "name": "statusCode",
-              "value": 400,
-              "type": "number"
-            },
-            {
-              "id": "0dd41137-9eba-456f-ac57-272c6f6d7aa9",
-              "name": "correlationId",
-              "value": "={{ $('When Executed by Another Workflow').first().json.correlationId }}",
-              "type": "string"
-            }
-          ]
-        },
-        "options": {}
-      },
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.5,
-      "position": [
-        192,
-        672
-      ],
-      "id": "ac21a22c-ff15-4407-8935-c4c0bb53956e",
-      "name": "Report Validation Error"
     },
     {
       "parameters": {
@@ -115,7 +68,7 @@
           "parameters": [
             {
               "name": "=title",
-              "value": "={{ $('When Executed by Another Workflow').first().json.body.movie.trim() }}"
+              "value": "={{ $('Apply Resolved Movie Title').first().json.body.movie.trim() }}"
             }
           ]
         },
@@ -132,8 +85,8 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
       "position": [
-        640,
-        288
+        1312,
+        64
       ],
       "id": "8be1d59c-6813-403d-aeed-f929d6ab5e27",
       "name": "Search Plex Catalog",
@@ -144,7 +97,7 @@
         }
       },
       "onError": "continueErrorOutput",
-      "notes": "Plex server being down doesn't mean this is a movie that's not on my Plex server"
+      "notes": "This ensures Plex searches for the corrected title rather than the raw voice input."
     },
     {
       "parameters": {
@@ -158,7 +111,7 @@
           "conditions": [
             {
               "id": "4ae3648b-786f-4efa-bdca-dd6f9f6e4f65",
-              "leftValue": "={{ ($json.MediaContainer?.Metadata ?? []).some(\n    m => m.title.trim().toLowerCase() ===\n    $('When Executed by Another Workflow').first().json.body.movie.trim().toLowerCase()\n) }}",
+              "leftValue": "={{ (() => {\n    const normalize = title => String(title ?? '')\n        .normalize('NFKD')\n        .toLowerCase()\n        .replace(/\\p{M}/gu, '')\n        .replace(/[^\\p{L}\\p{N}]/gu, '');\n\n    const title =\n        $('Apply Resolved Movie Title').first().json.body.movie;\n\n    return ($json.MediaContainer?.Metadata ?? [])\n        .some(m => normalize(m.title) === normalize(title));\n})() }}",
               "rightValue": "",
               "operator": {
                 "type": "boolean",
@@ -174,11 +127,12 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.4,
       "position": [
-        1536,
-        288
+        2208,
+        64
       ],
       "id": "a5693c26-56c3-4763-9707-d07e62343c61",
-      "name": "Movie Found in Plex"
+      "name": "Movie Found in Plex",
+      "notes": "This ensures the ownership check also compares against the resolved title.\nPrevents punctuation differences such as WALL-E versus WALL·E from producing a false negative in your Plex ownership check."
     },
     {
       "parameters": {
@@ -193,7 +147,7 @@
             {
               "id": "b133ccaa-6f12-4301-b2c8-dcaeafc70011",
               "name": "requestedTitle",
-              "value": "={{ $('When Executed by Another Workflow').first().json.body.movie.trim() }}",
+              "value": "={{ $('Apply Resolved Movie Title').first().json.body.movie.trim() }}",
               "type": "string"
             },
             {
@@ -205,7 +159,7 @@
             {
               "id": "7b9e885a-dbd5-42e4-9ad0-4ea380a51d5d",
               "name": "matches",
-              "value": "={{ $json.MediaContainer.Metadata     .filter(m => m.title.trim().toLowerCase() ===         $('When Executed by Another Workflow').first().json.body.movie.trim().toLowerCase())     .map(m => ({         title: m.title,         year: m.year,         summary: m.summary,         contentRating: m.contentRating,         criticRating: m.rating,         audienceRating: m.audienceRating,         genres: (m.Genre ?? []).map(g => g.tag),         directors: (m.Director ?? []).map(d => d.tag),         cast: (m.Role ?? []).map(r => r.tag),         posterPath: m.thumb,         ratingKey: m.ratingKey     })) }}",
+              "value": "={{ (() => {\n    const normalize = title => String(title ?? '')\n        .normalize('NFKD')\n        .toLowerCase()\n        .replace(/\\p{M}/gu, '')\n        .replace(/[^\\p{L}\\p{N}]/gu, '');\n\n    const title =\n        $('Apply Resolved Movie Title').first().json.body.movie;\n\n    return ($json.MediaContainer?.Metadata ?? [])\n        .filter(m => normalize(m.title) === normalize(title))\n        .map(m => ({\n            title: m.title,\n            year: m.year,\n            summary: m.summary,\n            contentRating: m.contentRating,\n            criticRating: m.rating,\n            audienceRating: m.audienceRating,\n            genres: (m.Genre ?? []).map(g => g.tag),\n            directors: (m.Director ?? []).map(d => d.tag),\n            cast: (m.Role ?? []).map(r => r.tag),\n            posterPath: m.thumb,\n            ratingKey: m.ratingKey\n        }));\n})() }}",
               "type": "array"
             }
           ]
@@ -215,8 +169,8 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.5,
       "position": [
-        1760,
-        192
+        2432,
+        -32
       ],
       "id": "61ba6f1e-a853-4f4b-95e8-7c27f683e767",
       "name": "Prepare Owned Movie Result"
@@ -234,7 +188,7 @@
             {
               "id": "8784c54e-06d8-4325-b584-dd326cfc835b",
               "name": "requestedTitle",
-              "value": "={{ $('When Executed by Another Workflow').first().json.body.movie.trim() }}",
+              "value": "={{ $('Apply Resolved Movie Title').first().json.body.movie.trim() }}",
               "type": "string"
             },
             {
@@ -256,58 +210,12 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.5,
       "position": [
-        1760,
-        384
+        2432,
+        160
       ],
       "id": "bea33f87-55a5-42f5-afa7-5215fce57d78",
-      "name": "Prepare Unowned Movie Result"
-    },
-    {
-      "parameters": {
-        "assignments": {
-          "assignments": [
-            {
-              "id": "74d73f6d-7549-4583-9f8a-64809d57d087",
-              "name": "success",
-              "value": false,
-              "type": "boolean"
-            },
-            {
-              "id": "5afab850-a90a-4cb0-ab04-350a09d4e2bd",
-              "name": "statusCode",
-              "value": 502,
-              "type": "number"
-            },
-            {
-              "id": "89519013-6580-4d92-b7f8-006be0f18209",
-              "name": "errorCode",
-              "value": "PLEX_LOOKUP_FAILED",
-              "type": "string"
-            },
-            {
-              "id": "f88b5073-882d-43a1-b29f-4ccabd37f903",
-              "name": "message",
-              "value": "Unable to query the Plex movie catalog.",
-              "type": "string"
-            },
-            {
-              "id": "008a3baf-c8d7-434d-8d17-c510d8cafa68",
-              "name": "correlationId",
-              "value": "={{ $('When Executed by Another Workflow').first().json.correlationId }}",
-              "type": "string"
-            }
-          ]
-        },
-        "options": {}
-      },
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.5,
-      "position": [
-        1536,
-        496
-      ],
-      "id": "4b5b0372-054e-4a7e-920d-cedf49f12715",
-      "name": "Report Plex Error"
+      "name": "Prepare Unowned Movie Result",
+      "notes": "This ensures the OMDb lookup and subsequent email report use the corrected title, even when the movie isn't in your Plex library."
     },
     {
       "parameters": {
@@ -357,8 +265,8 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.5,
       "position": [
-        1984,
-        288
+        2656,
+        64
       ],
       "id": "afccff63-3415-4ceb-8e73-5ec6ce7e0fa3",
       "name": "Report Lookup Success"
@@ -372,8 +280,8 @@
         "queryParameters": {
           "parameters": [
             {
-              "name": "t",
-              "value": "={{ $json.requestedTitle }}"
+              "name": "={{ $('Apply Resolved Movie Title').first().json.titleResolution.imdbId ? 'i' : 't' }}",
+              "value": "={{ $('Apply Resolved Movie Title').first().json.titleResolution.imdbId ?? $json.requestedTitle }}"
             },
             {
               "name": "type",
@@ -394,8 +302,8 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
       "position": [
-        2208,
-        288
+        2880,
+        64
       ],
       "id": "f36b48c8-dbda-414d-be4d-723843966a62",
       "name": "Retrieve OMDb Metadata",
@@ -406,7 +314,7 @@
         }
       },
       "onError": "continueErrorOutput",
-      "notes": "We'll handle OMDb service failures separately from movies that OMDb cannot identify."
+      "notes": "This retrieves metadata using the unique IMDb ID when available, falling back to the title otherwise. It prevents OMDb from mistakenly returning the WALL-E short film."
     },
     {
       "parameters": {
@@ -436,152 +344,27 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.4,
       "position": [
-        2432,
-        208
+        3104,
+        0
       ],
       "id": "143d6d60-033f-42d9-8939-2e23b017b01c",
       "name": "OMDb Movie Found"
     },
     {
       "parameters": {
-        "assignments": {
-          "assignments": [
-            {
-              "id": "a48b262b-54a1-4200-b930-bd1036c59cea",
-              "name": "requestedTitle",
-              "value": "={{ $('Report Lookup Success').first().json.requestedTitle }}",
-              "type": "string"
-            },
-            {
-              "id": "b5295856-d631-4425-9def-9f01f0065b4a",
-              "name": "correlationId",
-              "value": "={{ $('Report Lookup Success').first().json.correlationId }}",
-              "type": "string"
-            },
-            {
-              "id": "bb3e595c-1553-4999-a675-268139f9c5ee",
-              "name": "movie",
-              "value": "={{ {     title: $json.Title,     year: $json.Year,     contentRating: $json.Rated,     runtime: $json.Runtime,     genre: $json.Genre,     director: $json.Director,     actors: $json.Actors,     plot: $json.Plot,     awards: $json.Awards,     posterUrl: $json.Poster,     imdbRating: $json.imdbRating,     imdbVotes: $json.imdbVotes,     imdbId: $json.imdbID,     ratings: $json.Ratings } }}",
-              "type": "object"
-            },
-            {
-              "id": "d3eba37e-eb50-4c41-84a0-91ac6c80de63",
-              "name": "plex",
-              "value": "={{ {     owned: $('Report Lookup Success').first().json.matches.some(         m => m.title.trim().toLowerCase() === $json.Title.trim().toLowerCase()             && Math.abs(Number(m.year) - Number($json.Year)) <= 2     ),     titleMatches: $('Report Lookup Success').first().json.matches } }}",
-              "type": "object"
-            },
-            {
-              "id": "930e4566-c776-485f-8d9f-764e60ae3176",
-              "name": "=owned",
-              "value": "={{ $('Report Lookup Success').item.json.owned }}",
-              "type": "boolean"
-            }
-          ]
-        },
+        "mode": "raw",
+        "jsonOutput": "={{ JSON.stringify((() => {\n    const lookup = $('Report Lookup Success').first().json;\n    const request = $('Apply Resolved Movie Title').first().json;\n    const resolution = request.titleResolution;\n    const matches = lookup.matches ?? [];\n\n    const normalize = title => String(title ?? '')\n        .normalize('NFKD')\n        .toLowerCase()\n        .replace(/\\p{M}/gu, '')\n        .replace(/[^\\p{L}\\p{N}]/gu, '');\n\n    const omdbAvailable =\n        String($json.Response ?? '').toLowerCase() === 'true';\n\n    const owned = omdbAvailable\n        ? matches.some(m =>\n            normalize(m.title) === normalize($json.Title)\n            && Math.abs(Number(m.year) - Number($json.Year)) <= 2\n        )\n        : matches.length > 0;\n\n    return {\n        requestedTitle: lookup.requestedTitle,\n        originalMovieTitle: request.originalMovieTitle,\n        correlationId: lookup.correlationId,\n        titleResolution: resolution,\n        otherMatches: resolution.otherMatches ?? [],\n        omdbAvailable,\n        owned,\n        plex: {\n            owned,\n            titleMatches: matches\n        },\n        movie: omdbAvailable ? {\n            title: $json.Title,\n            year: $json.Year,\n            contentRating: $json.Rated,\n            runtime: $json.Runtime,\n            genre: $json.Genre,\n            director: $json.Director,\n            actors: $json.Actors,\n            plot: $json.Plot,\n            awards: $json.Awards,\n            posterUrl: $json.Poster,\n            imdbRating: $json.imdbRating,\n            imdbVotes: $json.imdbVotes,\n            imdbId: $json.imdbID,\n            ratings: $json.Ratings ?? []\n        } : {\n            title: lookup.requestedTitle\n        }\n    };\n})()) }}",
         "options": {}
       },
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.5,
       "position": [
-        2656,
+        3776,
         64
       ],
       "id": "29bee75c-2968-4be6-b5b3-c4e08fe839dd",
-      "name": "Prepare Movie Report"
-    },
-    {
-      "parameters": {
-        "assignments": {
-          "assignments": [
-            {
-              "id": "7aa25117-a105-48d6-96eb-99679a8da4e7",
-              "name": "success",
-              "value": false,
-              "type": "boolean"
-            },
-            {
-              "id": "ef05e7e0-49ec-4843-81ef-4cff2a54eca0",
-              "name": "statusCode",
-              "value": 502,
-              "type": "number"
-            },
-            {
-              "id": "a0b31272-45d7-4e10-b655-864a6a75d7ea",
-              "name": "errorCode",
-              "value": "OMDB_LOOKUP_FAILED",
-              "type": "string"
-            },
-            {
-              "id": "094a4580-2c8f-4175-8ea1-e7f266198195",
-              "name": "message",
-              "value": "Unable to retrieve movie information from OMDb.",
-              "type": "string"
-            },
-            {
-              "id": "677cce5f-6fe7-497f-9350-854f13aae651",
-              "name": "correlationId",
-              "value": "={{ $('Report Lookup Success').first().json.correlationId }}",
-              "type": "string"
-            }
-          ]
-        },
-        "options": {}
-      },
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.5,
-      "position": [
-        2880,
-        480
-      ],
-      "id": "b2bef0c5-2688-4f84-bbf6-bb9b43d813b5",
-      "name": "Report OMDb Error"
-    },
-    {
-      "parameters": {
-        "assignments": {
-          "assignments": [
-            {
-              "id": "ecafbb34-05fa-4b0b-b0a0-9af8572d2e15",
-              "name": "success",
-              "value": false,
-              "type": "boolean"
-            },
-            {
-              "id": "2cb6ebb8-eeb2-4c72-9079-e01bac176e34",
-              "name": "statusCode",
-              "value": 404,
-              "type": "number"
-            },
-            {
-              "id": "8f5f4148-3988-4bf4-8704-87d165e4d638",
-              "name": "errorCode",
-              "value": "MOVIE_NOT_FOUND",
-              "type": "string"
-            },
-            {
-              "id": "bcfae531-4305-421b-ae02-f21e6be4a971",
-              "name": "message",
-              "value": "Unable to identify the requested movie.",
-              "type": "string"
-            },
-            {
-              "id": "35061bbd-f662-4b79-bece-0f596d3e70bc",
-              "name": "correlationId",
-              "value": "={{ $('Report Lookup Success').first().json.correlationId }}",
-              "type": "string"
-            }
-          ]
-        },
-        "options": {}
-      },
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.5,
-      "position": [
-        2880,
-        256
-      ],
-      "id": "cef5cb17-fb6b-4612-b62d-f8a30bc09972",
-      "name": "Report Movie Not Found"
+      "name": "Prepare Movie Report",
+      "notes": "This makes the original voice input, resolution metadata, and alternative movies available to the email generator while preserving our existing OMDb fallback behavior and two-year release-date tolerance."
     },
     {
       "parameters": {
@@ -611,8 +394,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.4,
       "position": [
-        2656,
-        304
+        3328,
+        64
       ],
       "id": "73695afd-2a8c-4f64-8111-568d54268a9c",
       "name": "Is Movie Not Found"
@@ -620,16 +403,17 @@
     {
       "parameters": {
         "mode": "runOnceForEachItem",
-        "jsCode": "const { movie, plex } = $json;\n\n// Escape external data before inserting it into HTML.\nconst escape = value => String(value ?? 'N/A').replace(\n    /[&<>\"']/g,\n    c => ({\n        '&': '&amp;',\n        '<': '&lt;',\n        '>': '&gt;',\n        '\"': '&quot;',\n        \"'\": '&#39;'\n    })[c]\n);\n\nconst title = escape(movie.title);\nconst year = escape(movie.year);\n\nconst imdbUrl = /^tt\\d+$/.test(movie.imdbId)\n    ? `https://www.imdb.com/title/${movie.imdbId}/`\n    : null;\n\n// Only accept poster URLs from a trusted HTTPS host.\nconst posterUrl = /^https:\\/\\/m\\.media-amazon\\.com\\//i.test(movie.posterUrl)\n    ? escape(movie.posterUrl)\n    : null;\n\nconst ratings = (movie.ratings ?? []).map(r => `\n    <tr>\n        <td style=\"padding:6px 12px 6px 0;\">\n            ${escape(r.Source)}\n        </td>\n        <td style=\"padding:6px 0;font-weight:bold;\">\n            ${escape(r.Value)}\n        </td>\n    </tr>\n`).join('');\n\nconst availability = plex.owned\n    ? 'Available in my movie library'\n    : 'Not currently in my movie library';\n\nconst availabilityColor = plex.owned\n    ? '#166534'\n    : '#92400e';\n\nconst emailHtml = `\n<div style=\"max-width:680px;margin:auto;\n    font-family:Arial,sans-serif;color:#243041;\n    font-size:15px;line-height:1.6;\">\n\n    <div style=\"padding:20px;background:#182536;color:white;\">\n        <h1 style=\"margin:0;font-size:24px;\">\n            ${title} (${year})\n        </h1>\n        <div style=\"color:#cbd5e1;\">\n            ${escape(movie.genre)} · ${escape(movie.runtime)}\n        </div>\n    </div>\n\n    <div style=\"padding:20px;border:1px solid #dddddd;\">\n\n        <table role=\"presentation\" style=\"width:100%;\">\n            <tr>\n                ${posterUrl ? `\n                <td style=\"vertical-align:top;width:160px;padding-right:20px;\">\n                    <img src=\"${posterUrl}\"\n                        alt=\"${title} movie poster\"\n                        width=\"160\"\n                        style=\"display:block;width:160px;max-width:100%;\n                        height:auto;border-radius:6px;\">\n                </td>` : ''}\n                <td style=\"vertical-align:top;\">\n                    <p style=\"color:${availabilityColor};font-weight:bold;\">\n                        ${availability}\n                    </p>\n\n                    <strong>Director:</strong>\n                    ${escape(movie.director)}<br>\n\n                    <strong>Starring:</strong>\n                    ${escape(movie.actors)}<br>\n\n                    <strong>Content rating (OMDb):</strong>\n                    ${escape(movie.contentRating)}\n\n                    <h3 style=\"margin-bottom:4px;\">Ratings</h3>\n                    <table style=\"font-size:14px;\">\n                        ${ratings}\n                    </table>\n                </td>\n            </tr>\n        </table>\n\n        <h2 style=\"font-size:19px;border-bottom:1px solid #dddddd;\">\n            Synopsis\n        </h2>\n\n        <p>${escape(movie.plot)}</p>\n\n        <h2 style=\"font-size:19px;border-bottom:1px solid #dddddd;\">\n            Awards\n        </h2>\n\n        <p>${escape(movie.awards)}</p>\n\n        ${imdbUrl ? `\n        <p>\n            <a href=\"${imdbUrl}\"\n                style=\"display:inline-block;\n                background:#f5c518;color:#171717;\n                padding:10px 20px;text-decoration:none;\n                font-weight:bold;border-radius:4px;\">\n                View on IMDb\n            </a>\n        </p>` : ''}\n\n        <p style=\"font-size:12px;color:#777777;\">\n            Movie information provided by OMDb.\n        </p>\n    </div>\n</div>`;\n\nreturn {\n    json: {\n        ...$json,\n        emailSubject: `Movie Report: ${movie.title} (${movie.year})`,\n        emailHtml\n    }\n};\n"
+        "jsCode": "const { movie, plex, omdbAvailable } = $json;\n\n// Escape external data before inserting it into HTML.\nconst escape = value => String(value ?? 'N/A').replace(\n    /[&<>\"']/g,\n    c => ({\n        '&': '&amp;',\n        '<': '&lt;',\n        '>': '&gt;',\n        '\"': '&quot;',\n        \"'\": '&#39;'\n    })[c]\n);\n\nconst availability = plex.owned\n    ? 'Available in my movie library'\n    : 'Not currently in my movie library';\n\nconst availabilityColor = plex.owned\n    ? '#166534'\n    : '#92400e';\n\n// Index selection links by IMDb ID.\nconst selectionLinks = new Map(\n    ($json.selectionLinks ?? [])\n        .map(link => [link.imdbId, link.selectionUrl])\n);\n\n// Accept only our movie selection endpoint.\nconst validSelectionUrl = url =>\n    /^https:\\/\\/chapnet\\.app\\.n8n\\.cloud\\/webhook\\/contextforge\\/movie-selection\\?token=[a-f0-9]{64}$/\n        .test(url ?? '');\n\n// Generate alternative movie list.\nconst alternativeMovies = ($json.otherMatches ?? [])\n    .map(match => {\n        const label =\n            `${escape(match.title)} (${escape(match.year)})`;\n\n        const url = selectionLinks.get(match.imdbId);\n\n        return validSelectionUrl(url)\n            ? `<li style=\"margin-bottom:8px;\">\n                   <a href=\"${escape(url)}\"\n                       style=\"color:#2563eb;\">\n                       ${label}\n                   </a>\n               </li>`\n            : `<li style=\"margin-bottom:8px;\">\n                   ${label}\n               </li>`;\n    })\n    .join('');\n\nconst hasSelectionLinks = ($json.selectionLinks ?? [])\n    .some(link => validSelectionUrl(link.selectionUrl));\n\nconst otherMatchesHtml = alternativeMovies ? `\n    <h2 style=\"font-size:19px;border-bottom:1px solid #dddddd;\">\n        Other Possible Matches\n    </h2>\n\n    <ul style=\"padding-left:24px;\">\n        ${alternativeMovies}\n    </ul>\n\n    <p style=\"font-size:12px;color:#777777;\">\n        ${hasSelectionLinks\n            ? 'Select a movie to request another report. Selection links expire after 24 hours.'\n            : 'Selection links are currently unavailable.'}\n    </p>\n` : '';\n\n// Show the original voice input when the title was corrected.\nconst originalTitle = String(\n    $json.originalMovieTitle ?? ''\n).trim();\n\nconst resolutionNotice =\n    originalTitle &&\n    originalTitle.toLowerCase() !==\n        String(movie.title ?? '').trim().toLowerCase()\n    ? `\n        <p style=\"font-size:13px;color:#64748b;\">\n            Original request: ${escape(originalTitle)}\n        </p>\n      `\n    : '';\n\n// Generate simplified report when OMDb is unavailable.\nif (!omdbAvailable) {\n\n    const title = escape($json.requestedTitle);\n\n    const matches = (plex.titleMatches ?? [])\n        .map(m => `\n            <li>\n                ${escape(m.title)} (${escape(m.year)})\n            </li>\n        `).join('');\n\n    const emailHtml = `\n        <div style=\"max-width:680px;margin:auto;\n            font-family:Arial,sans-serif;color:#243041;\n            font-size:15px;line-height:1.6;\">\n\n            <div style=\"padding:20px;background:#182536;color:white;\">\n                <h1 style=\"margin:0;font-size:24px;\">\n                    ${title}\n                </h1>\n                <div style=\"color:#cbd5e1;\">\n                    Plex Movie Lookup\n                </div>\n            </div>\n\n            <div style=\"padding:20px;border:1px solid #dddddd;\">\n\n                ${resolutionNotice}\n\n                <p style=\"color:${availabilityColor};font-weight:bold;\">\n                    ${availability}\n                </p>\n\n                ${matches ? `\n                    <h3>Matching Plex Movies</h3>\n                    <ul>${matches}</ul>\n                ` : ''}\n\n                <div style=\"padding:12px;background:#fff7ed;\n                    border-left:4px solid #d97706;\">\n                    <strong>Limited movie information</strong>\n                    <p>\n                        OMDb metadata is unavailable.\n                        Plex lookup results are based on title only.\n                    </p>\n                </div>\n\n                ${otherMatchesHtml}\n\n            </div>\n        </div>`;\n\n    return {\n        json: {\n            ...$json,\n            emailSubject: `Movie Report: ${$json.requestedTitle}`,\n            emailHtml\n        }\n    };\n}\n\n// Generate the full report.\nconst title = escape(movie.title);\nconst year = escape(movie.year);\n\nconst imdbUrl = /^tt\\d+$/.test(movie.imdbId)\n    ? `https://www.imdb.com/title/${movie.imdbId}/`\n    : null;\n\nconst posterUrl = /^https:\\/\\/m\\.media-amazon\\.com\\//i.test(movie.posterUrl)\n    ? escape(movie.posterUrl)\n    : null;\n\nconst ratings = (movie.ratings ?? []).map(r => `\n    <tr>\n        <td style=\"padding:6px 12px 6px 0;\">\n            ${escape(r.Source)}\n        </td>\n        <td style=\"padding:6px 0;font-weight:bold;\">\n            ${escape(r.Value)}\n        </td>\n    </tr>\n`).join('');\n\nconst emailHtml = `\n<div style=\"max-width:680px;margin:auto;\n    font-family:Arial,sans-serif;color:#243041;\n    font-size:15px;line-height:1.6;\">\n\n    <div style=\"padding:20px;background:#182536;color:white;\">\n        <h1 style=\"margin:0;font-size:24px;\">\n            ${title} (${year})\n        </h1>\n        <div style=\"color:#cbd5e1;\">\n            ${escape(movie.genre)} · ${escape(movie.runtime)}\n        </div>\n    </div>\n\n    <div style=\"padding:20px;border:1px solid #dddddd;\">\n\n        ${resolutionNotice}\n\n        <table role=\"presentation\" style=\"width:100%;\">\n            <tr>\n                ${posterUrl ? `\n                <td style=\"vertical-align:top;width:160px;padding-right:20px;\">\n                    <img src=\"${posterUrl}\"\n                        alt=\"${title} movie poster\"\n                        width=\"160\"\n                        style=\"display:block;width:160px;max-width:100%;\n                        height:auto;border-radius:6px;\">\n                </td>` : ''}\n\n                <td style=\"vertical-align:top;\">\n                    <p style=\"color:${availabilityColor};font-weight:bold;\">\n                        ${availability}\n                    </p>\n\n                    <strong>Director:</strong>\n                    ${escape(movie.director)}<br>\n\n                    <strong>Starring:</strong>\n                    ${escape(movie.actors)}<br>\n\n                    <strong>Content rating (OMDb):</strong>\n                    ${escape(movie.contentRating)}\n\n                    <h3 style=\"margin-bottom:4px;\">Ratings</h3>\n                    <table style=\"font-size:14px;\">\n                        ${ratings}\n                    </table>\n                </td>\n            </tr>\n        </table>\n\n        <h2 style=\"font-size:19px;border-bottom:1px solid #dddddd;\">\n            Synopsis\n        </h2>\n\n        <p>${escape(movie.plot)}</p>\n\n        <h2 style=\"font-size:19px;border-bottom:1px solid #dddddd;\">\n            Awards\n        </h2>\n\n        <p>${escape(movie.awards)}</p>\n\n        ${imdbUrl ? `\n        <p>\n            <a href=\"${imdbUrl}\"\n                style=\"display:inline-block;\n                background:#f5c518;color:#171717;\n                padding:10px 20px;text-decoration:none;\n                font-weight:bold;border-radius:4px;\">\n                View on IMDb\n            </a>\n        </p>` : ''}\n\n        ${otherMatchesHtml}\n\n        <p style=\"font-size:12px;color:#777777;\">\n            Movie information provided by OMDb.\n        </p>\n    </div>\n</div>`;\n\nreturn {\n    json: {\n        ...$json,\n        emailSubject: `Movie Report: ${movie.title} (${movie.year})`,\n        emailHtml\n    }\n};"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2880,
+        4672,
         64
       ],
       "id": "32f2f9db-c540-4409-9a55-2bd7db544438",
-      "name": "Generate Movie Report HTML"
+      "name": "Generate Movie Report HTML",
+      "notes": "If hyperlink generation fails, the alternative movie titles will still be displayed without clickable links."
     },
     {
       "parameters": {
@@ -644,7 +428,7 @@
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.3,
       "position": [
-        3104,
+        4896,
         64
       ],
       "id": "acca9aa3-dd52-4e0d-9b49-51788af86ad2",
@@ -699,7 +483,7 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.5,
       "position": [
-        3328,
+        5120,
         -32
       ],
       "id": "0597755b-3b0f-4e87-935e-4c3cfe2e5846",
@@ -708,15 +492,15 @@
     {
       "parameters": {
         "content": "## CF-02 | Plex Movie Lookup\n\n**Purpose:** Determine whether a requested movie exists in the personal\nPlex library, retrieve movie metadata, and deliver a formatted email report.\n\n**Invocation:** ContextForge Orchestrator via the `check movie` command.\n\n**Trigger:** When Executed by Another Workflow.\n\n**Example Input:**\n```json\n{\n  \"body\": {\n    \"command\": \"check movie\",\n    \"movie\": \"The Fugitive\"\n  },\n  \"correlationId\": \"177\"\n}\n```\n\n**Processing:**\n1. Validate and normalize the movie title.\n2. Search the Plex movie catalog.\n3. Determine preliminary ownership status.\n4. Retrieve movie metadata from OMDb.\n5. Distinguish unknown titles from OMDb service failures.\n6. Compare movie title and release year to determine ownership.\n7. Combine Plex and OMDb results.\n8. Generate a formatted HTML movie report.\n9. Send the report through Gmail.\n10. Return a standardized response to the parent orchestrator.\n\n**Report Contents:**\n- Movie title, release year and poster\n- Library availability\n- Genre, runtime and content rating\n- IMDb, Rotten Tomatoes and Metacritic ratings\n- Synopsis, cast, director and awards\n- IMDb reference link\n\n**Dependencies:**\n- Plex Media Server\n- Plex Server Authentication credential\n- OMDb API Authentication credential\n- ContextForge Gmail credential\n- ContextForge Orchestrator (CF-00)\n\n**Response Contract:**\n- `success` (Boolean)\n- `statusCode` (Number)\n- `errorCode` (String or Null)\n- `message` (String)\n- `correlationId` (String)\n\n**HTTP Status Codes:**\n\n| Status | Description |\n|---|---|\n| 200 | Movie report emailed successfully |\n| 400 | Invalid movie input |\n| 404 | Movie not identified by OMDb |\n| 502 | Plex, OMDb or Gmail operation failed |\n| 500 | Unexpected execution failure handled by orchestrator |\n\n**Security:**\n- Authentication credentials managed by n8n.\n- External API requests use HTTPS.\n- External metadata is escaped before HTML generation.\n- Internal server addresses and credentials are excluded from emails.\n- Internal exception details are not returned to callers.\n\n**Execution Traceability:**\nThe parent correlation ID is propagated through all response paths.\n\n**Verification:**\nAll eight end-to-end success and failure scenarios have been\nmanually tested successfully.\n\n**Known Limitations:**\n- Ambiguous movie titles may require future disambiguation.\n- Remote poster images depend on email client image-loading settings.\n- Plex and OMDb metadata may occasionally differ.\n\n**Future Enhancements:**\n- AI-powered personalized movie recommendations\n- Movie title disambiguation\n- Automated regression testing\n- Dynamic Plex endpoint discovery\n",
-        "height": 640,
-        "width": 1472,
+        "height": 1200,
+        "width": 2544,
         "color": 7
       },
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        -128,
-        -528
+        1200,
+        -1328
       ],
       "id": "f9b39fac-5fa8-406f-80b7-c0906054b5c3",
       "name": "Sticky Note"
@@ -744,8 +528,8 @@
       "type": "n8n-nodes-base.dataTable",
       "typeVersion": 1.1,
       "position": [
-        192,
-        480
+        864,
+        256
       ],
       "id": "31aa22cf-9965-4474-ab3e-45c46fc3d943",
       "name": "Get Cached Plex Endpoint",
@@ -780,8 +564,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.4,
       "position": [
-        416,
-        480
+        1088,
+        256
       ],
       "id": "e748e424-807b-4ab5-9def-4104e8336311",
       "name": "Cached Plex Endpoint Valid"
@@ -830,8 +614,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.4,
       "position": [
-        864,
-        544
+        1536,
+        336
       ],
       "id": "7afed690-978a-4fb8-928c-ec88f6a456df",
       "name": "Resolve Plex Endpoint",
@@ -865,8 +649,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.4,
       "position": [
-        1088,
-        544
+        1760,
+        336
       ],
       "id": "7386fbd0-e0f5-42b4-ae4b-4f9a6ce53702",
       "name": "Endpoint Recovery Successful",
@@ -882,7 +666,7 @@
           "parameters": [
             {
               "name": "=title",
-              "value": "={{ $('When Executed by Another Workflow').first().json.body.movie.trim() }}"
+              "value": "={{ $('Apply Resolved Movie Title').first().json.body.movie.trim() }}"
             }
           ]
         },
@@ -899,8 +683,8 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
       "position": [
-        1312,
-        448
+        1984,
+        240
       ],
       "id": "3b08e603-88b4-4613-906d-9b9821a7f60d",
       "name": "Retry Plex Catalog Search",
@@ -915,98 +699,786 @@
     },
     {
       "parameters": {
-        "assignments": {
-          "assignments": [
-            {
-              "id": "3258eb8b-706a-47ef-9364-0ef1843b5bb6",
-              "name": "success",
-              "value": false,
-              "type": "boolean"
-            },
-            {
-              "id": "d9ae813a-40cd-492f-88fa-7321165fe2bc",
-              "name": "statusCode",
-              "value": "={{ $json.statusCode === 500 || $json.statusCode === 400 ? 500 : 502 }}",
-              "type": "number"
-            },
-            {
-              "id": "a223b650-4bfb-4be4-8109-dc205109d003",
-              "name": "errorCode",
-              "value": "={{ $json.errorCode === 'PLEX_ENDPOINT_CACHE_WRITE_FAILED' ? $json.errorCode : ($json.statusCode === 400 ? 'INTERNAL_ERROR' : 'PLEX_ENDPOINT_RESOLUTION_FAILED') }}",
-              "type": "string"
-            },
-            {
-              "id": "e595efde-2243-4175-854e-7329ed4a5be5",
-              "name": "message",
-              "value": "Unable to restore Plex connectivity.",
-              "type": "string"
-            },
-            {
-              "id": "69a58fa4-9b87-44a7-aba9-3f5adac764e2",
-              "name": "correlationId",
-              "value": "={{ $('When Executed by Another Workflow').first().json.correlationId }}",
-              "type": "string"
-            }
-          ]
+        "workflowId": {
+          "__rl": true,
+          "value": "CyNBRpVxEDUdiI5W",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/CyNBRpVxEDUdiI5W",
+          "cachedResultName": "CF-UTIL | Report and Log Error"
         },
-        "options": {}
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "correlationId": "={{ $json.correlationId }}",
+            "executionId": "={{ $execution.id }}",
+            "workflowName": "={{ $workflow.name }}",
+            "nodeName": "Validate Movie Input",
+            "command": "={{ $json.body.command }}",
+            "errorCode": "UNKNOWN_COMMAND",
+            "errorMessage": "Unrecognized ContextForge command.",
+            "statusCode": 400
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "correlationId",
+              "displayName": "correlationId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "executionId",
+              "displayName": "executionId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "workflowName",
+              "displayName": "workflowName",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "nodeName",
+              "displayName": "nodeName",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "command",
+              "displayName": "command",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "errorCode",
+              "displayName": "errorCode",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "errorMessage",
+              "displayName": "errorMessage",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "statusCode",
+              "displayName": "statusCode",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
       },
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.5,
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
       "position": [
-        1312,
-        640
+        192,
+        448
       ],
-      "id": "4f1e8526-d9b3-49b7-80b0-2a0e506e7eaf",
-      "name": "Report Endpoint Recovery Failure",
-      "notes": "Disable Include Other Input Fields.: This preserves the distinction between internal configuration or cache failures and external Plex connectivity failures without exposing internal endpoint details."
+      "id": "0cb2c41a-86ec-4cab-a304-d9afd28abe01",
+      "name": "Report Validation Error"
     },
     {
       "parameters": {
-        "assignments": {
-          "assignments": [
+        "workflowId": {
+          "__rl": true,
+          "value": "CyNBRpVxEDUdiI5W",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/CyNBRpVxEDUdiI5W",
+          "cachedResultName": "CF-UTIL | Report and Log Error"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "correlationId": "={{ $json.correlationId }}",
+            "executionId": "={{ $execution.id }}",
+            "workflowName": "={{ $workflow.name }}",
+            "nodeName": "Retry Plex Catalog Search",
+            "command": "={{ $json.body.command }}",
+            "errorCode": "UNKNOWN_COMMAND",
+            "errorMessage": "Unable to search Plex Catalog",
+            "statusCode": 400
+          },
+          "matchingColumns": [],
+          "schema": [
             {
-              "id": "8aea9a7d-e087-4f6a-b2b4-f3e7b75f6db7",
-              "name": "success",
-              "value": false,
-              "type": "boolean"
+              "id": "correlationId",
+              "displayName": "correlationId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
             },
             {
-              "id": "006549f8-7571-426f-a76b-d8be56fcba65",
-              "name": "statusCode",
-              "value": 502,
+              "id": "executionId",
+              "displayName": "executionId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "workflowName",
+              "displayName": "workflowName",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "nodeName",
+              "displayName": "nodeName",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "command",
+              "displayName": "command",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "errorCode",
+              "displayName": "errorCode",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "errorMessage",
+              "displayName": "errorMessage",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "statusCode",
+              "displayName": "statusCode",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
               "type": "number"
-            },
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        2208,
+        288
+      ],
+      "id": "5855d18d-7bcd-4590-b2e2-2591a3a03751",
+      "name": "Report Plex Catalog Error"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "CyNBRpVxEDUdiI5W",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/CyNBRpVxEDUdiI5W",
+          "cachedResultName": "CF-UTIL | Report and Log Error"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "correlationId": "={{ $json.correlationId }}",
+            "executionId": "={{ $execution.id }}",
+            "workflowName": "={{ $workflow.name }}",
+            "nodeName": "Plex Endpoint Recovery",
+            "command": "={{ $json.body.command }}",
+            "errorCode": "UNKNOWN_COMMAND",
+            "errorMessage": "Unable to identify or recover Plex endpoint URL",
+            "statusCode": 400
+          },
+          "matchingColumns": [],
+          "schema": [
             {
-              "id": "488d5f81-8b1d-457d-85d7-d3fab9240c3d",
-              "name": "errorCode",
-              "value": "EMAIL_DELIVERY_FAILED",
+              "id": "correlationId",
+              "displayName": "correlationId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
               "type": "string"
             },
             {
-              "id": "0d7a3221-dbb6-49be-ba33-c642b0133964",
-              "name": "message",
-              "value": "Unable to send the movie report email.",
+              "id": "executionId",
+              "displayName": "executionId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
               "type": "string"
             },
             {
-              "id": "937582e4-fe55-4f91-920b-f3e2c61ae02b",
-              "name": "correlationId",
-              "value": "={{ $('Generate Movie Report HTML').first().json.correlationId }}",
+              "id": "workflowName",
+              "displayName": "workflowName",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "nodeName",
+              "displayName": "nodeName",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "command",
+              "displayName": "command",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "errorCode",
+              "displayName": "errorCode",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "errorMessage",
+              "displayName": "errorMessage",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "statusCode",
+              "displayName": "statusCode",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        1984,
+        432
+      ],
+      "id": "68cb9add-ba70-486e-9888-7ea572cd942b",
+      "name": "Report Plex Endpoint Recovery Error"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "CyNBRpVxEDUdiI5W",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/CyNBRpVxEDUdiI5W",
+          "cachedResultName": "CF-UTIL | Report and Log Error"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "correlationId": "={{ $('Report Lookup Success').first().json.correlationId }}",
+            "executionId": "={{ $execution.id }}",
+            "workflowName": "={{ $workflow.name }}",
+            "nodeName": "Retrieve OMDB MetaData",
+            "command": "=check movie",
+            "errorCode": "OMDB_LOOKUP_FAILED",
+            "errorMessage": "Unable to retrieve movie information from OMDb.",
+            "statusCode": 502
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "correlationId",
+              "displayName": "correlationId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "executionId",
+              "displayName": "executionId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "workflowName",
+              "displayName": "workflowName",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "nodeName",
+              "displayName": "nodeName",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "command",
+              "displayName": "command",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "errorCode",
+              "displayName": "errorCode",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "errorMessage",
+              "displayName": "errorMessage",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "statusCode",
+              "displayName": "statusCode",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        3552,
+        208
+      ],
+      "id": "1bb7b550-3f2b-4e2f-97fd-98318059f858",
+      "name": "OMDb Lookup Failure",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "CyNBRpVxEDUdiI5W",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/CyNBRpVxEDUdiI5W",
+          "cachedResultName": "CF-UTIL | Report and Log Error"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "correlationId": "={{ $('Generate Movie Report HTML').first().json.correlationId }}",
+            "executionId": "={{ $execution.id }}",
+            "workflowName": "={{ $workflow.name }}",
+            "nodeName": "Send Movie Report Email",
+            "command": "={{ $json.body.command }}",
+            "errorCode": "EMAIL_DELIVERY_FAILED",
+            "errorMessage": "Unable to send the movie report email.",
+            "statusCode": 502
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "correlationId",
+              "displayName": "correlationId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "executionId",
+              "displayName": "executionId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "workflowName",
+              "displayName": "workflowName",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "nodeName",
+              "displayName": "nodeName",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "command",
+              "displayName": "command",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "errorCode",
+              "displayName": "errorCode",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "errorMessage",
+              "displayName": "errorMessage",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "statusCode",
+              "displayName": "statusCode",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        5120,
+        160
+      ],
+      "id": "7629437c-7700-4b4b-9360-225b284451c7",
+      "name": "Send Movie Report Email Error"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "nLpdjZdJuArA5L1h",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/nLpdjZdJuArA5L1h",
+          "cachedResultName": "CF-UTIL | Resolve Movie Title"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "requestedTitle": "={{ $json.body.movie }}",
+            "correlationId": "={{ $json.correlationId }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "requestedTitle",
+              "displayName": "requestedTitle",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "correlationId",
+              "displayName": "correlationId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
               "type": "string"
             }
-          ]
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
         },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        416,
+        160
+      ],
+      "id": "a2c5f97f-637d-411d-a544-4b5f9747cc95",
+      "name": "Resolve Movie Title",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={{ JSON.stringify((() => {\n    const original =\n        $('When Executed by Another Workflow').first().json;\n\n    return {\n        ...original,\n        body: {\n            ...original.body,\n            movie: $json.resolved === true\n                ? $json.resolvedTitle\n                : original.body.movie\n        },\n        originalMovieTitle: original.body.movie,\n        titleResolution: {\n            resolved: $json.resolved === true,\n            resolutionMethod: $json.resolutionMethod ?? 'RESOLVER_FAILED',\n            imdbId: $json.imdbId ?? null,\n            year: $json.year ?? null,\n            otherMatches: $json.otherMatches ?? []\n        }\n    };\n})()) }}",
         "options": {}
       },
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.5,
       "position": [
-        3328,
-        160
+        640,
+        256
       ],
-      "id": "a962691d-911e-475a-b75b-ed4e16918a48",
-      "name": "Report Email Error"
+      "id": "05eb45e3-1548-4819-8610-cc456713aaab",
+      "name": "Apply Resolved Movie Title",
+      "notes": "This preserves the original request structure while substituting the verified movie title when available. It also retains the original voice-transcribed title for diagnostics."
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "87caf977-09b3-4f76-8e51-7b270397a513",
+              "leftValue": "={{ $json.body.confirmedSelection === true\n   && /^tt\\d+$/.test($json.body.imdbId ?? '') }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        192,
+        256
+      ],
+      "id": "d496051e-44b4-4cfb-a5ed-e2f54f0270a6",
+      "name": "Explicit Movie Selection Provided"
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={{ JSON.stringify({\n    requestedTitle: $json.body.movie,\n    resolvedTitle: $json.body.movie,\n    correlationId: $json.correlationId,\n    resolved: true,\n    resolutionMethod: 'USER_CONFIRMED',\n    imdbId: $json.body.imdbId,\n    year: $json.body.year ?? null,\n    otherMatches: []\n}) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        416,
+        352
+      ],
+      "id": "37ad52fa-9138-4953-b891-bffc89f2e4d5",
+      "name": "Apply Confirmed Selection",
+      "notes": "This produces the same output contract as our AI resolution utility, but honors an explicit movie selection."
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "b54304dc-04d7-46bb-ab8f-20277d3a82c7",
+              "leftValue": "={{ ($json.otherMatches ?? []).length > 0 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        4000,
+        64
+      ],
+      "id": "24f52cff-ef97-4c95-9239-9a79ce4eb02b",
+      "name": "Other Matches Available"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "bs5ERUpPcH6mapzj",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/bs5ERUpPcH6mapzj",
+          "cachedResultName": "CF-UTIL | Create Movie Selection Links"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "correlationId": "={{ $json.correlationId }}",
+            "otherMatches": "={{ $json.otherMatches }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "correlationId",
+              "displayName": "correlationId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "otherMatches",
+              "displayName": "otherMatches",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "array"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        4224,
+        144
+      ],
+      "id": "58c6f059-3256-4db2-8ec5-1bcabc260556",
+      "name": "Create Movie Selection Links",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={{ JSON.stringify({\n    ...$('Prepare Movie Report').first().json,\n    selectionLinks: $json.success === true\n        ? ($json.selectionLinks ?? [])\n        : []\n}) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        4448,
+        144
+      ],
+      "id": "ac61b27a-f7e4-4519-b14f-9aa12b9d5648",
+      "name": "Attach Selection Links to Movie Report",
+      "notes": "This restores the full movie report payload and adds the selection links without losing any existing movie metadata."
     }
   ],
   "pinData": {},
@@ -1026,7 +1498,7 @@
       "main": [
         [
           {
-            "node": "Get Cached Plex Endpoint",
+            "node": "Explicit Movie Selection Provided",
             "type": "main",
             "index": 0
           }
@@ -1076,11 +1548,6 @@
         ]
       ]
     },
-    "Report Validation Error": {
-      "main": [
-        []
-      ]
-    },
     "Prepare Owned Movie Result": {
       "main": [
         [
@@ -1125,7 +1592,7 @@
         ],
         [
           {
-            "node": "Report OMDb Error",
+            "node": "OMDb Lookup Failure",
             "type": "main",
             "index": 0
           }
@@ -1154,14 +1621,14 @@
       "main": [
         [
           {
-            "node": "Report Movie Not Found",
+            "node": "Prepare Movie Report",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Report OMDb Error",
+            "node": "OMDb Lookup Failure",
             "type": "main",
             "index": 0
           }
@@ -1172,7 +1639,7 @@
       "main": [
         [
           {
-            "node": "Generate Movie Report HTML",
+            "node": "Other Matches Available",
             "type": "main",
             "index": 0
           }
@@ -1201,7 +1668,7 @@
         ],
         [
           {
-            "node": "Report Email Error",
+            "node": "Send Movie Report Email Error",
             "type": "main",
             "index": 0
           }
@@ -1259,7 +1726,7 @@
         ],
         [
           {
-            "node": "Report Endpoint Recovery Failure",
+            "node": "Report Plex Endpoint Recovery Error",
             "type": "main",
             "index": 0
           }
@@ -1277,7 +1744,109 @@
         ],
         [
           {
-            "node": "Report Plex Error",
+            "node": "Report Plex Catalog Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OMDb Lookup Failure": {
+      "main": [
+        [
+          {
+            "node": "Prepare Movie Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Resolve Movie Title": {
+      "main": [
+        [
+          {
+            "node": "Apply Resolved Movie Title",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Apply Resolved Movie Title": {
+      "main": [
+        [
+          {
+            "node": "Get Cached Plex Endpoint",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Explicit Movie Selection Provided": {
+      "main": [
+        [
+          {
+            "node": "Apply Confirmed Selection",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Resolve Movie Title",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Apply Confirmed Selection": {
+      "main": [
+        [
+          {
+            "node": "Apply Resolved Movie Title",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Other Matches Available": {
+      "main": [
+        [
+          {
+            "node": "Create Movie Selection Links",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Generate Movie Report HTML",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Movie Selection Links": {
+      "main": [
+        [
+          {
+            "node": "Attach Selection Links to Movie Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Attach Selection Links to Movie Report": {
+      "main": [
+        [
+          {
+            "node": "Generate Movie Report HTML",
             "type": "main",
             "index": 0
           }
@@ -1290,7 +1859,7 @@
     "executionOrder": "v1",
     "binaryMode": "separate"
   },
-  "versionId": "663b97f7-e4dc-48f9-b831-975c83553efe",
+  "versionId": "e3b32908-c92d-4bc6-876c-fb6da4f2d0ba",
   "meta": {
     "templateCredsSetupCompleted": true,
     "instanceId": "ee7929348a177b2e5f17327c04c47f3b7fbd1ed9e8e274afc5452b8274a5d2f8"

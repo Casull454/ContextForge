@@ -18,11 +18,12 @@
       "type": "n8n-nodes-base.executeWorkflowTrigger",
       "typeVersion": 1.3,
       "position": [
-        -256,
-        352
+        -480,
+        208
       ],
-      "id": "fa6a68e1-3850-4e04-8181-e296e4cbf5ca",
-      "name": "When Executed by Another Workflow"
+      "id": "0e1b9c67-9577-4fed-baa8-ccabe34083b0",
+      "name": "When Executed by Another Workflow",
+      "notes": "Purpose: Receives a movie-report request from another ContextForge workflow. CF-00 normally invokes it for a voice command; CF-03 invokes it when the user confirms an alternative movie.\n\nImplementation: Accepts an object named body and a correlationId. A standard request supplies body.command and body.movie; a confirmed selection also supplies body.confirmedSelection, body.imdbId and body.year. The correlation ID is carried through reporting and error logging to associate related executions."
     },
     {
       "parameters": {
@@ -52,11 +53,12 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.4,
       "position": [
-        -32,
-        352
+        -256,
+        208
       ],
-      "id": "6f376208-8c3d-490a-8a3b-564ddc85c8ef",
-      "name": "Validate Movie Input"
+      "id": "a70ad090-dd09-4051-b73c-4d1d8fe1e003",
+      "name": "Validate Movie Input",
+      "notes": "Purpose: Ensures the request identifies a movie before the workflow spends time on AI, network calls or email delivery.\n\nImplementation: Requires body.movie to be a nonempty string after trimming and rejects the unresolved AutoVoice placeholder %avcommnofilter. True continues to the explicit-selection decision; False invokes the validation-error handler. This is input validation, not a determination that the movie exists."
     },
     {
       "parameters": {
@@ -85,10 +87,10 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
       "position": [
-        1312,
-        64
+        1088,
+        -80
       ],
-      "id": "8be1d59c-6813-403d-aeed-f929d6ab5e27",
+      "id": "84e5ee37-9f6a-4e83-8446-dcd249430192",
       "name": "Search Plex Catalog",
       "credentials": {
         "httpHeaderAuth": {
@@ -97,7 +99,7 @@
         }
       },
       "onError": "continueErrorOutput",
-      "notes": "This ensures Plex searches for the corrected title rather than the raw voice input."
+      "notes": "Purpose: Checks whether the requested movie is already available on the personal Plex server. Library availability is a separate question from whether an external movie database recognizes the title.\n\nImplementation: Queries the movie catalog using the corrected title from Apply Resolved Movie Title and the cached Plex endpoint. The configured Plex authentication is used for the request. Successful HTTP responses go to Movie Found in Plex; request errors trigger endpoint recovery rather than incorrectly reporting the movie as unowned."
     },
     {
       "parameters": {
@@ -127,12 +129,12 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.4,
       "position": [
-        2208,
-        64
+        1984,
+        -80
       ],
-      "id": "a5693c26-56c3-4763-9707-d07e62343c61",
+      "id": "609e081c-eccd-4fe8-b4a2-38b12f07307e",
       "name": "Movie Found in Plex",
-      "notes": "This ensures the ownership check also compares against the resolved title.\nPrevents punctuation differences such as WALL-E versus WALL·E from producing a false negative in your Plex ownership check."
+      "notes": "Purpose: Distinguishes an actual title match in the Plex search results from unrelated or partial search results.\n\nImplementation: Examines MediaContainer.Metadata and compares titles with the resolved request title. Unicode normalization, case folding, removal of combining marks, and removal of punctuation/spacing make WALL-E and WALL·E equivalent. True means a preliminary title match exists; False means no matching title was returned. Release-year comparison occurs later in Prepare Movie Report."
     },
     {
       "parameters": {
@@ -169,11 +171,12 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.5,
       "position": [
-        2432,
-        -32
+        2208,
+        -176
       ],
-      "id": "61ba6f1e-a853-4f4b-95e8-7c27f683e767",
-      "name": "Prepare Owned Movie Result"
+      "id": "8028e96d-1bc2-4a16-9586-586ce13e2c0d",
+      "name": "Prepare Owned Movie Result",
+      "notes": "Purpose: Converts Plex's vendor-specific search response into a compact, consistently structured movie-library result for the rest of the workflow.\n\nImplementation: Sets owned=true, retains the resolved requested title and original correlation ID, and filters Plex results with the same normalized-title comparison used by Movie Found in Plex. Each match includes title, year, synopsis, ratings, genres, directors, cast, poster path and rating key. A preliminary title match is not yet proof of the exact film's release year."
     },
     {
       "parameters": {
@@ -210,12 +213,12 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.5,
       "position": [
-        2432,
-        160
+        2208,
+        16
       ],
-      "id": "bea33f87-55a5-42f5-afa7-5215fce57d78",
+      "id": "e10fe313-428a-4655-99e5-4c86d44c2d1f",
       "name": "Prepare Unowned Movie Result",
-      "notes": "This ensures the OMDb lookup and subsequent email report use the corrected title, even when the movie isn't in your Plex library."
+      "notes": "Purpose: Represents a successful Plex search that found no matching movie. The user can still receive useful movie information from OMDb, even when the film is not in the library.\n\nImplementation: Sets owned=false and matches=[] while preserving the resolved requested title and correlation ID. Its output uses the same structure as Prepare Owned Movie Result, allowing both branches to continue through Report Lookup Success."
     },
     {
       "parameters": {
@@ -265,11 +268,12 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.5,
       "position": [
-        2656,
-        64
+        2432,
+        -80
       ],
-      "id": "afccff63-3415-4ceb-8e73-5ec6ce7e0fa3",
-      "name": "Report Lookup Success"
+      "id": "feafbc8b-9b96-4a30-8be7-21080a30a1a3",
+      "name": "Report Lookup Success",
+      "notes": "Purpose: Unifies the owned and unowned Plex paths into one successful lookup result. Not owning a movie is a valid outcome rather than a workflow failure.\n\nImplementation: Sets success=true and statusCode=200, provides an ownership-dependent message, retains the correlation ID and matches, and passes through the remaining input fields. This is an intermediate success state, not confirmation that the final email has been delivered. The workflow proceeds to external metadata enrichment."
     },
     {
       "parameters": {
@@ -302,10 +306,10 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
       "position": [
-        2880,
-        64
+        2656,
+        -80
       ],
-      "id": "f36b48c8-dbda-414d-be4d-723843966a62",
+      "id": "0f3848ed-8303-46fd-9635-7747475dd2a7",
       "name": "Retrieve OMDb Metadata",
       "credentials": {
         "httpQueryAuth": {
@@ -314,7 +318,7 @@
         }
       },
       "onError": "continueErrorOutput",
-      "notes": "This retrieves metadata using the unique IMDb ID when available, falling back to the title otherwise. It prevents OMDb from mistakenly returning the WALL-E short film."
+      "notes": "Purpose: Enriches the Plex result with public movie details, ratings, synopsis, poster, cast and credits for the email report.\n\nImplementation: Uses OMDb's i query parameter when the title resolver supplied an IMDb ID; otherwise uses t with the requested title. The exact ID avoids confusing same-name films or a feature with a similarly named short. Requests movie-type JSON and a short plot. HTTP errors route to OMDb Lookup Failure; OMDb is optional enrichment and its failure does not prevent a Plex-only report."
     },
     {
       "parameters": {
@@ -344,11 +348,12 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.4,
       "position": [
-        3104,
-        0
+        2880,
+        -144
       ],
-      "id": "143d6d60-033f-42d9-8939-2e23b017b01c",
-      "name": "OMDb Movie Found"
+      "id": "bb671c06-b86e-4b22-8199-adb458fd61ad",
+      "name": "OMDb Movie Found",
+      "notes": "Purpose: Determines whether OMDb returned usable movie metadata. A successful HTTP request does not necessarily mean the external database recognized the movie.\n\nImplementation: Treats OMDb's Response field as a string, trims it, ignores case, and tests for true. True goes directly to Prepare Movie Report. False goes to Is Movie Not Found to distinguish an expected missing title from other service errors."
     },
     {
       "parameters": {
@@ -359,12 +364,12 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.5,
       "position": [
-        3776,
-        64
+        3552,
+        -80
       ],
-      "id": "29bee75c-2968-4be6-b5b3-c4e08fe839dd",
+      "id": "67667dcd-e69d-4430-b2db-c0ad4fb41ea7",
       "name": "Prepare Movie Report",
-      "notes": "This makes the original voice input, resolution metadata, and alternative movies available to the email generator while preserving our existing OMDb fallback behavior and two-year release-date tolerance."
+      "notes": "Purpose: Consolidates library availability, external movie metadata, original voice input and alternative title selections into a single report model, insulated from the different shapes of Plex and OMDb responses.\n\nImplementation: Reads Report Lookup Success and Apply Resolved Movie Title. With OMDb metadata, ownership is recalculated from normalized title equality and a release-year difference of at most two years; without it, title matches alone determine provisional ownership. Builds movie, plex, titleResolution, otherMatches, omdbAvailable and correlationId fields. The year tolerance is intentional for release-date discrepancies but is not definitive identifier-based Plex matching. When OMDb is unavailable, the report still contains the requested title and Plex results."
     },
     {
       "parameters": {
@@ -394,11 +399,12 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.4,
       "position": [
-        3328,
-        64
+        3104,
+        -80
       ],
-      "id": "73695afd-2a8c-4f64-8111-568d54268a9c",
-      "name": "Is Movie Not Found"
+      "id": "8c2baffd-c3ca-4ca7-b97b-c3057b0e5eac",
+      "name": "Is Movie Not Found",
+      "notes": "Purpose: Separates an ordinary OMDb catalog miss from an unexpected external-service failure, so a missing movie is not treated as an infrastructure problem.\n\nImplementation: Tests the OMDb Error field for the case-insensitive phrase 'movie not found', allowing trailing punctuation. True continues to Prepare Movie Report without OMDb metadata; False invokes OMDb Lookup Failure for centralized error logging before continuing."
     },
     {
       "parameters": {
@@ -408,12 +414,12 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        4672,
-        64
+        4448,
+        -80
       ],
-      "id": "32f2f9db-c540-4409-9a55-2bd7db544438",
+      "id": "38d3fba1-2f17-4b6d-ab4d-4eaaeee3c7c2",
       "name": "Generate Movie Report HTML",
-      "notes": "If hyperlink generation fails, the alternative movie titles will still be displayed without clickable links."
+      "notes": "Purpose: Builds a readable, personalized email from the report model. A rich report is generated when OMDb metadata is available; a simpler Plex-only version is produced otherwise.\n\nImplementation: Escapes external values before embedding them in HTML, validates IMDb IDs and trusted poster/selection URL patterns, and constructs emailSubject and emailHtml. Displays title, year, availability, ratings, synopsis, awards and the original voice request where applicable. Lists other verified movies under Other Possible Matches; displays valid selection hyperlinks when provided and plain titles otherwise. Returns the original report data with the generated email fields."
     },
     {
       "parameters": {
@@ -428,19 +434,20 @@
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.3,
       "position": [
-        4896,
-        64
+        4672,
+        -80
       ],
-      "id": "acca9aa3-dd52-4e0d-9b49-51788af86ad2",
+      "id": "6f45045d-6f10-479c-9c31-81ed32992511",
       "name": "Send Movie Report Email",
-      "webhookId": "cf915849-b1e6-4fdc-9826-cdebdbf28696",
+      "webhookId": "f6ba7c9a-58c8-417c-aca5-50f54af11897",
       "credentials": {
         "gmailOAuth2": {
           "id": "4fo7ztoeRLr8S22R",
           "name": "Gmail account"
         }
       },
-      "onError": "continueErrorOutput"
+      "onError": "continueErrorOutput",
+      "notes": "Purpose: Delivers the completed movie report to the user's inbox, turning a short voice request or confirmed movie choice into a usable, human-readable result.\n\nImplementation: Uses the configured Gmail credential, recipient and sender settings to send emailSubject and emailHtml produced by Generate Movie Report HTML. The success output goes to Report Email Success. The error output goes to the centralized email-error handler. A submitted send is not proof that the recipient has opened or read the message."
     },
     {
       "parameters": {
@@ -483,11 +490,12 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.5,
       "position": [
-        5120,
-        -32
+        4896,
+        -176
       ],
-      "id": "0597755b-3b0f-4e87-935e-4c3cfe2e5846",
-      "name": "Report Email Success"
+      "id": "3f26edee-8a7b-4f50-abe7-33702ab9a950",
+      "name": "Report Email Success",
+      "notes": "Purpose: Acknowledges completion of the movie-report request to the calling workflow after Gmail reports a successful send.\n\nImplementation: Returns the standard ContextForge response: success=true, statusCode=200, errorCode=null, message='Movie report emailed successfully.', and the original correlation ID retrieved from Generate Movie Report HTML. The caller can use this result for its webhook response or confirmation page."
     },
     {
       "parameters": {
@@ -499,11 +507,12 @@
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1200,
-        -1328
+        976,
+        -1472
       ],
-      "id": "f9b39fac-5fa8-406f-80b7-c0906054b5c3",
-      "name": "Sticky Note"
+      "id": "e55b7943-b126-402d-b048-9f4a20f02bfc",
+      "name": "Sticky Note",
+      "notes": "Purpose: Serves as the workflow-level introductory documentation on the canvas, describing the intended movie lookup, metadata enrichment, reporting and response contract.\n\nImplementation: This is a non-executing Sticky Note node. It provides context for human readers and does not participate in data flow. The individual executable-node settings notes provide additional details about title resolution, endpoint recovery, alternative selection and graceful degradation."
     },
     {
       "parameters": {
@@ -528,13 +537,13 @@
       "type": "n8n-nodes-base.dataTable",
       "typeVersion": 1.1,
       "position": [
-        864,
-        256
+        640,
+        112
       ],
-      "id": "31aa22cf-9965-4474-ab3e-45c46fc3d943",
+      "id": "dfd0ecdb-a2ad-4526-bf06-a6ff091101e7",
       "name": "Get Cached Plex Endpoint",
       "alwaysOutputData": true,
-      "notes": "Under Settings, enable Always Output Data so an empty cache doesn't silently terminate workflow execution. We'll handle that condition explicitly."
+      "notes": "Purpose: Retrieves the last known Plex server URL so routine movie lookups do not have to rediscover the endpoint every time.\n\nImplementation: Reads CF_PlexEndpoints using the configured CF_PLEX_SERVER_ID variable. Always Output Data is enabled so a missing cache entry still reaches Cached Plex Endpoint Valid; the workflow can then recover the endpoint instead of ending silently. This retrieves a candidate endpoint, not proof that the server is reachable."
     },
     {
       "parameters": {
@@ -564,11 +573,12 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.4,
       "position": [
-        1088,
-        256
+        864,
+        112
       ],
-      "id": "e748e424-807b-4ab5-9def-4104e8336311",
-      "name": "Cached Plex Endpoint Valid"
+      "id": "cd22e446-e2a4-42a2-b09b-26ed71b64764",
+      "name": "Cached Plex Endpoint Valid",
+      "notes": "Purpose: Determines whether a cached Plex endpoint is suitable for an initial catalog request or whether automatic recovery is required.\n\nImplementation: Checks that the cached serverId matches CF_PLEX_SERVER_ID and that baseUrl conforms to the configured HTTPS plex.direct host pattern and port format. True routes to Search Plex Catalog; False routes to Resolve Plex Endpoint. This is a structural check, not a live connectivity probe."
     },
     {
       "parameters": {
@@ -614,12 +624,12 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.4,
       "position": [
-        1536,
-        336
+        1312,
+        192
       ],
-      "id": "7afed690-978a-4fb8-928c-ec88f6a456df",
+      "id": "1de59362-3581-4bab-8d11-8a87b354b999",
       "name": "Resolve Plex Endpoint",
-      "notes": "Both missing cached endpoints and failed Plex requests will now initiate automatic endpoint recovery."
+      "notes": "Purpose: Automatically rediscovers the Plex server endpoint when the cached address is missing, invalid or no longer working.\n\nImplementation: Invokes CF-UTIL-01 | Resolve Plex Endpoint with the configured Plex server ID and original correlation ID. It is reached both from an invalid cache and from the initial catalog request's error output. Endpoint Recovery Successful evaluates the utility's result before the workflow attempts the catalog search again."
     },
     {
       "parameters": {
@@ -649,12 +659,12 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.4,
       "position": [
-        1760,
-        336
+        1536,
+        192
       ],
-      "id": "7386fbd0-e0f5-42b4-ae4b-4f9a6ce53702",
+      "id": "6532e88e-3319-4ee7-ba1f-efda965764e9",
       "name": "Endpoint Recovery Successful",
-      "notes": "The true branch will retry the movie search exactly once; the false branch will report the recovery failure."
+      "notes": "Purpose: Ensures the endpoint recovery utility returned a usable result before spending another HTTP request on the Plex catalog.\n\nImplementation: Requires success=true, the expected serverId and a nonempty baseUrl. True continues to Retry Plex Catalog Search. False invokes Report Plex Endpoint Recovery Error. This branch design permits a single catalog retry and avoids an unbounded self-healing loop."
     },
     {
       "parameters": {
@@ -683,10 +693,10 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
       "position": [
-        1984,
-        240
+        1760,
+        96
       ],
-      "id": "3b08e603-88b4-4613-906d-9b9821a7f60d",
+      "id": "2a8f458e-285c-47ae-8331-0389489319aa",
       "name": "Retry Plex Catalog Search",
       "credentials": {
         "httpHeaderAuth": {
@@ -695,7 +705,7 @@
         }
       },
       "onError": "continueErrorOutput",
-      "notes": "Plex server being down doesn't mean this is a movie that's not on my Plex server"
+      "notes": "Purpose: Gives the movie lookup one further opportunity to complete after endpoint recovery. Plex connectivity problems must not be mistaken for evidence that the user does not own a movie.\n\nImplementation: Searches the recovered endpoint using the resolved title. Successful responses rejoin Movie Found in Plex; errors invoke Report Plex Catalog Error. There is no further automatic retry from this branch, which prevents repeated attempts from becoming an infinite loop."
     },
     {
       "parameters": {
@@ -803,11 +813,12 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.4,
       "position": [
-        192,
-        448
+        -32,
+        304
       ],
-      "id": "0cb2c41a-86ec-4cab-a304-d9afd28abe01",
-      "name": "Report Validation Error"
+      "id": "192b284b-8d2c-4f31-ab8c-689c68e35a78",
+      "name": "Report Validation Error",
+      "notes": "Purpose: Rejects malformed or missing movie input in a standardized way that the caller can display to the user and the developer can trace in the execution error table.\n\nImplementation: Invokes CF-UTIL | Report and Log Error with the current request correlation ID, workflow/execution metadata, Validate Movie Input as the source, and HTTP status 400. Configuration review: the current export supplies UNKNOWN_COMMAND and 'Unrecognized ContextForge command.' rather than the movie-specific INVALID_MOVIE_INPUT error and message. This is an existing mapping discrepancy, not a documentation change."
     },
     {
       "parameters": {
@@ -915,11 +926,12 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.4,
       "position": [
-        2208,
-        288
+        1984,
+        144
       ],
-      "id": "5855d18d-7bcd-4590-b2e2-2591a3a03751",
-      "name": "Report Plex Catalog Error"
+      "id": "f675e129-28eb-4316-b9f6-d097725882b3",
+      "name": "Report Plex Catalog Error",
+      "notes": "Purpose: Records and returns a terminal failure when the Plex catalog still cannot be queried after endpoint recovery. It must remain distinguishable from a successful search that found no movie.\n\nImplementation: Invokes CF-UTIL | Report and Log Error and identifies Retry Plex Catalog Search as the failed node. Configuration review: the export currently supplies UNKNOWN_COMMAND with HTTP 400, although this is a Plex lookup/infrastructure failure; review PLEX_LOOKUP_FAILED / 502 and source correlation/command mappings. A raw HTTP error item may not retain the original request fields. Current configuration is preserved."
     },
     {
       "parameters": {
@@ -1027,11 +1039,12 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.4,
       "position": [
-        1984,
-        432
+        1760,
+        288
       ],
-      "id": "68cb9add-ba70-486e-9888-7ea572cd942b",
-      "name": "Report Plex Endpoint Recovery Error"
+      "id": "7ce8c02f-cdd9-451f-8eb5-3bb0625b8cbe",
+      "name": "Report Plex Endpoint Recovery Error",
+      "notes": "Purpose: Records a terminal error when automatic Plex endpoint discovery cannot produce a usable server address. The workflow cannot reliably determine library availability in this situation.\n\nImplementation: Invokes CF-UTIL | Report and Log Error with a sanitized endpoint-recovery message and execution metadata. Configuration review: the current export supplies UNKNOWN_COMMAND / 400; review the original recovery error mapping (PLEX_ENDPOINT_RESOLUTION_FAILED or the appropriate recovery-specific code), status code and request-context references. Current behavior is preserved."
     },
     {
       "parameters": {
@@ -1139,12 +1152,13 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.4,
       "position": [
-        3552,
-        208
+        3328,
+        64
       ],
-      "id": "1bb7b550-3f2b-4e2f-97fd-98318059f858",
+      "id": "2c75c08c-3834-4fcf-a676-74406abea671",
       "name": "OMDb Lookup Failure",
-      "onError": "continueRegularOutput"
+      "onError": "continueRegularOutput",
+      "notes": "Purpose: Logs unexpected OMDb failures while allowing the user to receive the movie report using the information already collected from Plex.\n\nImplementation: Invokes CF-UTIL | Report and Log Error with OMDB_LOOKUP_FAILED, statusCode=502, the original lookup correlation ID and a sanitized message. The node uses Continue on Error and then routes to Prepare Movie Report; its returned error item is not the final outward response. The report builder recognizes the absence of successful OMDb data and produces the limited report."
     },
     {
       "parameters": {
@@ -1252,11 +1266,12 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.4,
       "position": [
-        5120,
-        160
+        4896,
+        16
       ],
-      "id": "7629437c-7700-4b4b-9360-225b284451c7",
-      "name": "Send Movie Report Email Error"
+      "id": "ef2d7742-3f63-4516-ba7c-79cda20be9eb",
+      "name": "Send Movie Report Email Error",
+      "notes": "Purpose: Reports a terminal email delivery failure because the user's requested report has not been successfully submitted to Gmail.\n\nImplementation: Invokes CF-UTIL | Report and Log Error with EMAIL_DELIVERY_FAILED, HTTP 502, the generation-stage correlation ID and execution metadata. Configuration review: command currently references body.command on the Gmail error item; if that item lacks the original request, use the known check movie command or retrieve it from the trigger. Current configuration is preserved."
     },
     {
       "parameters": {
@@ -1304,12 +1319,13 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.4,
       "position": [
-        416,
-        160
+        192,
+        16
       ],
-      "id": "a2c5f97f-637d-411d-a544-4b5f9747cc95",
+      "id": "7ba6e2af-1bd9-441f-987c-025fdb82d18b",
       "name": "Resolve Movie Title",
-      "onError": "continueRegularOutput"
+      "onError": "continueRegularOutput",
+      "notes": "Purpose: Resolves imperfect voice-transcribed movie titles before catalog search. It can correct misspellings, merged words, phonetic alternatives and numeric substitutions, while retaining other plausible verified films.\n\nImplementation: Calls CF-UTIL | Resolve Movie Title with body.movie and correlationId, waits for its result, and continues on sub-workflow error. The utility performs OMDb searches, conditionally invokes AI, verifies candidates and returns a preferred title, IMDb ID, year, resolution method and otherMatches. Explicitly confirmed selections bypass this node. If resolution fails, Apply Resolved Movie Title retains the original input."
     },
     {
       "parameters": {
@@ -1320,12 +1336,12 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.5,
       "position": [
-        640,
-        256
+        416,
+        112
       ],
-      "id": "05eb45e3-1548-4819-8610-cc456713aaab",
+      "id": "fa81c218-afd3-4108-a7e8-b780d9b69a71",
       "name": "Apply Resolved Movie Title",
-      "notes": "This preserves the original request structure while substituting the verified movie title when available. It also retains the original voice-transcribed title for diagnostics."
+      "notes": "Purpose: Provides a single, stable request model for all downstream movie searches, regardless of whether the title came from AI-assisted resolution, a previously confirmed selection or the original request.\n\nImplementation: Rebuilds the original trigger JSON, substitutes body.movie only when resolved=true, and preserves originalMovieTitle for diagnostics. Adds titleResolution containing resolved, resolutionMethod, imdbId, year and otherMatches with graceful defaults. This prevents the resolver's output from accidentally discarding body fields or the correlation ID."
     },
     {
       "parameters": {
@@ -1355,11 +1371,12 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.4,
       "position": [
-        192,
-        256
+        -32,
+        112
       ],
-      "id": "d496051e-44b4-4cfb-a5ed-e2f54f0270a6",
-      "name": "Explicit Movie Selection Provided"
+      "id": "8461e21c-2a25-456f-b911-36b79df3e960",
+      "name": "Explicit Movie Selection Provided",
+      "notes": "Purpose: Distinguishes a new movie request, which may need interpretation, from a movie choice the user has already explicitly confirmed in CF-03.\n\nImplementation: Requires body.confirmedSelection to be Boolean true and a syntactically valid IMDb identifier matching tt followed by digits. True routes to Apply Confirmed Selection and bypasses the AI resolver. False routes to Resolve Movie Title. CF-03 is responsible for token validation and obtaining the selected movie details; this node validates the selection shape, not its token."
     },
     {
       "parameters": {
@@ -1370,12 +1387,12 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.5,
       "position": [
-        416,
-        352
+        192,
+        208
       ],
-      "id": "37ad52fa-9138-4953-b891-bffc89f2e4d5",
+      "id": "4fbc3500-12ad-41f2-8b05-cbce108001b0",
       "name": "Apply Confirmed Selection",
-      "notes": "This produces the same output contract as our AI resolution utility, but honors an explicit movie selection."
+      "notes": "Purpose: Converts an explicit human choice into the same title-resolution contract used by the AI utility. This prevents a previously selected movie from being reinterpreted as a different, more popular film.\n\nImplementation: Returns resolved=true, resolutionMethod=USER_CONFIRMED, the supplied canonical title, IMDb ID, year and original correlation ID. otherMatches is intentionally empty so the confirmed report does not generate a new round of selection links. Both this node and Resolve Movie Title converge on Apply Resolved Movie Title."
     },
     {
       "parameters": {
@@ -1405,11 +1422,12 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.4,
       "position": [
-        4000,
-        64
+        3776,
+        -80
       ],
-      "id": "24f52cff-ef97-4c95-9239-9a79ce4eb02b",
-      "name": "Other Matches Available"
+      "id": "5bca2e7c-2836-436b-8d94-7bde17cb56d2",
+      "name": "Other Matches Available",
+      "notes": "Purpose: Determines whether the email needs interactive alternatives. A straightforward or already-confirmed movie report does not require selection tokens or extra table writes.\n\nImplementation: Checks whether otherMatches contains at least one entry. True invokes Create Movie Selection Links; False proceeds directly to Generate Movie Report HTML. Both branches ultimately produce the same report type."
     },
     {
       "parameters": {
@@ -1457,12 +1475,13 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.4,
       "position": [
-        4224,
-        144
+        4000,
+        0
       ],
-      "id": "58c6f059-3256-4db2-8ec5-1bcabc260556",
+      "id": "8cf7b033-1b6c-4778-aaff-9750dbe55f0f",
       "name": "Create Movie Selection Links",
-      "onError": "continueRegularOutput"
+      "onError": "continueRegularOutput",
+      "notes": "Purpose: Gives the user a convenient way to correct the featured movie interpretation by selecting another verified movie from the email.\n\nImplementation: Invokes CF-UTIL | Create Movie Selection Links with correlationId and otherMatches, waits for completion, and uses Continue on Error. The utility generates cryptographically random expiring tokens, stores their hashes and pending movie selections, then returns selectionLinks. Failure to generate links must not prevent delivery of the main movie report."
     },
     {
       "parameters": {
@@ -1473,12 +1492,12 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.5,
       "position": [
-        4448,
-        144
+        4224,
+        0
       ],
-      "id": "ac61b27a-f7e4-4519-b14f-9aa12b9d5648",
+      "id": "8951976f-04a9-47b0-9c67-a7f7fb286886",
       "name": "Attach Selection Links to Movie Report",
-      "notes": "This restores the full movie report payload and adds the selection links without losing any existing movie metadata."
+      "notes": "Purpose: Combines the original report data with the links generated for alternative movies. Since a sub-workflow returns its own result, this step restores the report payload rather than accidentally replacing it.\n\nImplementation: Retrieves Prepare Movie Report's full JSON and adds selectionLinks from the utility only when success=true; otherwise uses an empty array. The HTML generator can still display alternative movie titles as plain text when hyperlink creation fails. The original metadata and correlation ID remain intact."
     }
   ],
   "pinData": {},
@@ -1859,7 +1878,7 @@
     "executionOrder": "v1",
     "binaryMode": "separate"
   },
-  "versionId": "e3b32908-c92d-4bc6-876c-fb6da4f2d0ba",
+  "versionId": "406f8000-fa2a-4d40-b547-2d2be9268bd0",
   "meta": {
     "templateCredsSetupCompleted": true,
     "instanceId": "ee7929348a177b2e5f17327c04c47f3b7fbd1ed9e8e274afc5452b8274a5d2f8"

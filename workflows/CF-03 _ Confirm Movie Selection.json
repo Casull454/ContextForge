@@ -1,0 +1,760 @@
+{
+  "name": "CF-03 | Confirm Movie Selection",
+  "nodes": [
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const crypto = require('crypto');\nconst token = $json.query?.token;\n\nconst tokenValid =\n    typeof token === 'string'\n    && /^[a-f0-9]{64}$/.test(token);\n\nreturn {\n    json: {\n        tokenValid,\n        token: tokenValid ? token : null,\n        tokenHash: tokenValid\n            ? crypto.createHash('sha256')\n                .update(token)\n                .digest('hex')\n            : null\n    }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        192
+      ],
+      "id": "5456edc2-1637-40ef-9cc4-7e7d7a06d281",
+      "name": "Validate and Hash Selection Token",
+      "notes": "This validates the token's format and calculates the hash we'll use to find the corresponding stored movie selection."
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "13eb155e-a2f0-4128-a58d-fc994c4b44c9",
+              "leftValue": "={{ $json.tokenValid }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        896,
+        192
+      ],
+      "id": "f531385a-42fa-47b4-8ff5-b90f872f83e6",
+      "name": "Token Format Valid",
+      "notes": "The True branch will query the selection table; the False branch will return an invalid-link response."
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "BZnvAzTIDcgrzj1z",
+          "mode": "list",
+          "cachedResultName": "CF_PendingMovieSelections",
+          "cachedResultUrl": "/projects/GWtqh2Vpelylncq1/datatables/BZnvAzTIDcgrzj1z"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "tokenHash",
+              "keyValue": "={{ $json.tokenHash }}"
+            }
+          ]
+        },
+        "limit": 1
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1120,
+        192
+      ],
+      "id": "9d9b2c54-26d0-4012-8947-178204105307",
+      "name": "Find Pending Movie Selection",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "02e59438-564b-4961-a7bd-1b808a6545b1",
+              "leftValue": "={{ $json.tokenHash ===\n       $('Validate and Hash Selection Token').first().json.tokenHash\n   && !$json.usedAt\n   && Date.parse($json.expiresAt) > Date.now()\n   && /^tt\\d+$/.test($json.imdbId ?? '') }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1344,
+        192
+      ],
+      "id": "af3636d6-ab53-4fb6-92c2-5287e1fc2c4d",
+      "name": "Selection Is Available",
+      "notes": "This verifies that the selection exists, has not expired, has not previously been used, and identifies a valid IMDb ID."
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "This movie selection link is invalid, expired, or has already been used.",
+        "options": {
+          "responseCode": 410
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1568,
+        -48
+      ],
+      "id": "350844a8-dfc8-4e24-bb1d-8b9753c7c503",
+      "name": "Report Invalid Selection",
+      "notes": "Using the same response for all invalid-token conditions avoids revealing unnecessary information about stored selections."
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ (() => {\n    const escape = value => String(value ?? '').replace(\n        /[&<>\"']/g,\n        c => ({\n            '&': '&amp;',\n            '<': '&lt;',\n            '>': '&gt;',\n            '\"': '&quot;',\n            \"'\": '&#39;'\n        })[c]\n    );\n\n    const token =\n        $('Validate and Hash Selection Token').first().json.token;\n\n    return `\n        <div style=\"max-width:480px;margin:40px auto;\n            font-family:Arial,sans-serif;text-align:center;\">\n\n            <h1>ContextForge</h1>\n            <h2>Confirm Movie Selection</h2>\n\n            <p>${escape($json.title)} (${escape($json.year)})</p>\n\n            <form method=\"post\"\n                action=\"https://chapnet.app.n8n.cloud/webhook/contextforge/movie-selection/confirm\">\n\n                <input type=\"hidden\" name=\"token\" value=\"${token}\">\n\n                <button type=\"submit\"\n                    style=\"background:#182536;color:white;\n                    padding:12px 24px;border:0;border-radius:6px;\n                    font-size:16px;cursor:pointer;\">\n                    Generate Movie Report\n                </button>\n            </form>\n        </div>\n    `;\n})() }}",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "text/html; charset=utf-8"
+              },
+              {
+                "name": "Cache-Control",
+                "value": "no-store"
+              },
+              {
+                "name": "Referrer-Policy",
+                "value": "no-referrer"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1568,
+        192
+      ],
+      "id": "8f5fe06c-a55b-4037-b3e4-8badd385cff2",
+      "name": "Display Movie Selection Confirmation",
+      "notes": "This gives you a confirmation page without executing the lookup until you explicitly click the button. Don't publish yet; we still need to implement the POST handler."
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "contextforge/movie-selection/confirm",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.3,
+      "position": [
+        0,
+        -240
+      ],
+      "id": "d2327e1c-57ab-4a66-a00f-4da8fd437320",
+      "name": "Receive Movie Confirmation",
+      "webhookId": "4ff5b1db-ce2b-4942-9e82-d238719c0c6e",
+      "notes": "This receives the confirmation button submission. We'll independently revalidate the token before executing the movie report."
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const crypto = require('crypto');\nconst token = $json.body?.token;\n\nconst tokenValid =\n    typeof token === 'string'\n    && /^[a-f0-9]{64}$/.test(token);\n\nreturn {\n    json: {\n        tokenValid,\n        token: tokenValid ? token : null,\n        tokenHash: tokenValid\n            ? crypto.createHash('sha256')\n                .update(token)\n                .digest('hex')\n            : null\n    }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        -240
+      ],
+      "id": "57c72cf7-5cc6-4f34-94be-52fa20536906",
+      "name": "Validate Confirmation Token",
+      "notes": "The POST request supplies the token in the submitted form body"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "13eb155e-a2f0-4128-a58d-fc994c4b44c9",
+              "leftValue": "={{ $json.tokenValid }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        448,
+        -240
+      ],
+      "id": "5e51c16d-1636-4e49-a6dc-9677edaab62e",
+      "name": "Confirmation Token Format Valid",
+      "notes": "The True branch will query the selection table; the False branch will return an invalid-link response."
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "BZnvAzTIDcgrzj1z",
+          "mode": "list",
+          "cachedResultName": "CF_PendingMovieSelections",
+          "cachedResultUrl": "/projects/GWtqh2Vpelylncq1/datatables/BZnvAzTIDcgrzj1z"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "tokenHash",
+              "keyValue": "={{ $json.tokenHash }}"
+            }
+          ]
+        },
+        "limit": 1
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        672,
+        -304
+      ],
+      "id": "bc5170e9-90fd-4396-92b9-793da413b8a7",
+      "name": "Find Selection for Confirmation",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "02e59438-564b-4961-a7bd-1b808a6545b1",
+              "leftValue": "={{ $json.tokenHash ===\n       $('Validate Confirmation Token').first().json.tokenHash\n   && !$json.usedAt\n   && Date.parse($json.expiresAt) > Date.now()\n   && /^tt\\d+$/.test($json.imdbId ?? '') }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        896,
+        -304
+      ],
+      "id": "5361162d-3acf-475a-9575-f70009f98c52",
+      "name": "Confirmation Selection Available",
+      "notes": "This verifies that the selection exists, has not expired, has not previously been used, and identifies a valid IMDb ID."
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "value": "BZnvAzTIDcgrzj1z",
+          "mode": "list",
+          "cachedResultName": "CF_PendingMovieSelections",
+          "cachedResultUrl": "/projects/GWtqh2Vpelylncq1/datatables/BZnvAzTIDcgrzj1z"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "usedAt",
+              "condition": "isEmpty"
+            },
+            {
+              "keyName": "expiresAt",
+              "condition": "gt",
+              "keyValue": "={{ $now.toISO() }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "usedAt": "={{ $now.toISO() }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "tokenHash",
+              "displayName": "tokenHash",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "correlationId",
+              "displayName": "correlationId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "imdbId",
+              "displayName": "imdbId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "title",
+              "displayName": "title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "year",
+              "displayName": "year",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "expiresAt",
+              "displayName": "expiresAt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "usedAt",
+              "displayName": "usedAt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1120,
+        -336
+      ],
+      "id": "c5bf4d1d-ecea-470e-958c-3bfacf1f6e73",
+      "name": "Consume Selection Token",
+      "alwaysOutputData": true,
+      "notes": "This performs a conditional update so the token cannot normally be reused after its first successful confirmation."
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "ce39966e-fb2e-4bec-aa39-e181027c0dae",
+              "leftValue": "={{ $json.tokenHash ===\n       $('Validate Confirmation Token').first().json.tokenHash\n   && Boolean($json.usedAt) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1344,
+        -336
+      ],
+      "id": "71fe79aa-4f79-4499-9599-43e7bac6544b",
+      "name": "Selection Token Consumed"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "LGbG59VxeWhxHTTN",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/LGbG59VxeWhxHTTN",
+          "cachedResultName": "CF-02 | Plex Movie Lookup"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "body": "={{ {\n    command: 'check movie',\n    movie: $json.title,\n    imdbId: $json.imdbId,\n    year: $json.year,\n    confirmedSelection: true\n} }}",
+            "correlationId": "={{ $json.correlationId }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "body",
+              "displayName": "body",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object"
+            },
+            {
+              "id": "correlationId",
+              "displayName": "correlationId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        1568,
+        -384
+      ],
+      "id": "745c3cce-df79-470f-be1a-801feb2f59c8",
+      "name": "Execute Confirmed Movie Lookup",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ $json.success === true\n    ? 'Movie report sent successfully. Check your email.'\n    : 'Unable to generate the movie report. Please request a new selection link.' }}",
+        "options": {
+          "responseCode": "={{ Number($json.statusCode ?? 502) }}"
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1792,
+        -384
+      ],
+      "id": "c99c7196-47d2-4939-a484-8317d6b27e1e",
+      "name": "Report Confirmation Result",
+      "notes": "This displays the outcome in your browser, including a clear failure message if the selected movie report couldn't be generated."
+    },
+    {
+      "parameters": {
+        "path": "contextforge/movie-selection",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.3,
+      "position": [
+        448,
+        192
+      ],
+      "id": "ddc18cfa-9df2-4be9-a9e1-e2fce50cf278",
+      "name": "Receive Movie Selection",
+      "webhookId": "0bd2ea55-caeb-4fa8-bbab-50b1470f1680",
+      "notes": "The authentication will be handled by validating our expiring selection token. This GET endpoint will display a confirmation page, not execute the movie lookup itself, protecting against automated email link scanners."
+    },
+    {
+      "parameters": {
+        "content": "## CF-03 | Confirm Movie Selection\n\n**Purpose**\n\nVoice recognition and AI-assisted movie title resolution cannot always determine the user's intended movie with certainty. This workflow introduces human confirmation, allowing the user to select an alternative movie from a previously generated email report.\n\nRather than relying on another AI interpretation, the subsequent movie lookup uses the selected movie's unique IMDb identifier.\n\n**Workflow Entry Points**\n\n| Method | Purpose |\n|---|---|\n| GET | Display movie selection confirmation page |\n| POST | Confirm selection and execute movie lookup |\n\n**Processing**\n\n1. Receive the selection token from the hyperlink.\n2. Validate its format and calculate its SHA-256 hash.\n3. Retrieve the corresponding pending selection.\n4. Verify that the token is unused and unexpired.\n5. Display the movie title, year, and confirmation button.\n6. Upon confirmation, revalidate and consume the token.\n7. Execute CF-02 using the selected IMDb ID, bypassing AI title resolution.\n8. Display the execution result in the browser.\n\n**Security**\n\n- Cryptographically generated selection tokens.\n- Only token hashes are retained in persistent storage.\n- Tokens expire after 24 hours.\n- Conditional token consumption prevents ordinary replay.\n- GET requests do not initiate movie lookups, protecting against automated email link scanners.\n- ContextForge's primary webhook authentication key is never exposed in selection links.\n\n**Dependencies**\n\n- `CF_PendingMovieSelections` data table\n- CF-UTIL | Create Movie Selection Links\n- CF-02 | Plex Movie Lookup\n\n**Design Principles**\n\n- Human-in-the-loop AI decision-making.\n- Deterministic movie identification through IMDb IDs.\n- Preservation of the original correlation ID.\n- Separation of confirmation, security, and business logic.\n- Failed report generation requires a new selection link because the original token has already been consumed.",
+        "height": 704,
+        "width": 1344,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -1056
+      ],
+      "id": "d95ab102-f52d-42a0-a92c-dcce9e99f1b0",
+      "name": "Sticky Note"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Validate and Hash Selection Token": {
+      "main": [
+        [
+          {
+            "node": "Token Format Valid",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Token Format Valid": {
+      "main": [
+        [
+          {
+            "node": "Find Pending Movie Selection",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Report Invalid Selection",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Pending Movie Selection": {
+      "main": [
+        [
+          {
+            "node": "Selection Is Available",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Selection Is Available": {
+      "main": [
+        [
+          {
+            "node": "Display Movie Selection Confirmation",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Report Invalid Selection",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Receive Movie Confirmation": {
+      "main": [
+        [
+          {
+            "node": "Validate Confirmation Token",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Confirmation Token": {
+      "main": [
+        [
+          {
+            "node": "Confirmation Token Format Valid",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Confirmation Token Format Valid": {
+      "main": [
+        [
+          {
+            "node": "Find Selection for Confirmation",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Report Invalid Selection",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Selection for Confirmation": {
+      "main": [
+        [
+          {
+            "node": "Confirmation Selection Available",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Confirmation Selection Available": {
+      "main": [
+        [
+          {
+            "node": "Consume Selection Token",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Report Invalid Selection",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Consume Selection Token": {
+      "main": [
+        [
+          {
+            "node": "Selection Token Consumed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Selection Token Consumed": {
+      "main": [
+        [
+          {
+            "node": "Execute Confirmed Movie Lookup",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Report Invalid Selection",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute Confirmed Movie Lookup": {
+      "main": [
+        [
+          {
+            "node": "Report Confirmation Result",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Report Confirmation Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Receive Movie Selection": {
+      "main": [
+        [
+          {
+            "node": "Validate and Hash Selection Token",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "a0e641fc-3284-47b3-9a16-a34a5a73cbe9",
+  "meta": {
+    "instanceId": "ee7929348a177b2e5f17327c04c47f3b7fbd1ed9e8e274afc5452b8274a5d2f8"
+  },
+  "nodeGroups": [],
+  "id": "qyIe67g6AGscyyzk",
+  "tags": []
+}

@@ -1,0 +1,225 @@
+{
+  "name": "CF-UTIL | Create Movie Selection Links",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "correlationId"
+            },
+            {
+              "name": "otherMatches",
+              "type": "array"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        0
+      ],
+      "id": "4a82609d-ac49-434d-a16c-75d8ea2ffd65",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "jsCode": "const crypto = require('crypto');\n\nconst { correlationId, otherMatches } = $input.first().json;\n\nconst expiresAt = new Date(\n    Date.now() + 24 * 60 * 60 * 1000\n).toISOString();\n\nreturn otherMatches.map(movie => {\n    const token = crypto.randomBytes(32).toString('hex');\n\n    const tokenHash = crypto\n        .createHash('sha256')\n        .update(token)\n        .digest('hex');\n\n    return {\n        json: {\n            tokenHash,\n            correlationId: String(correlationId),\n            imdbId: movie.imdbId,\n            title: movie.title,\n            year: movie.year,\n            expiresAt,\n            usedAt: null,\n            selectionUrl:\n                `https://chapnet.app.n8n.cloud/webhook/contextforge/movie-selection?token=${token}`\n        }\n    };\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        0
+      ],
+      "id": "e682523e-f729-4aea-a12d-72d4a105e531",
+      "name": "Generate Selection Tokens"
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "value": "BZnvAzTIDcgrzj1z",
+          "mode": "list",
+          "cachedResultName": "CF_PendingMovieSelections",
+          "cachedResultUrl": "/projects/GWtqh2Vpelylncq1/datatables/BZnvAzTIDcgrzj1z"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "tokenHash": "={{ $json.tokenHash }}",
+            "correlationId": "={{ $json.correlationId }}",
+            "imdbId": "={{ $json.imdbId }}",
+            "title": "={{ $json.title }}",
+            "year": "={{ $json.year }}",
+            "expiresAt": "={{ $json.expiresAt }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "tokenHash",
+              "displayName": "tokenHash",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "correlationId",
+              "displayName": "correlationId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "imdbId",
+              "displayName": "imdbId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "title",
+              "displayName": "title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "year",
+              "displayName": "year",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "expiresAt",
+              "displayName": "expiresAt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "usedAt",
+              "displayName": "usedAt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        448,
+        0
+      ],
+      "id": "736bbe44-8c51-4b64-bc7a-0a454320e810",
+      "name": "Store Pending Movie Selections"
+    },
+    {
+      "parameters": {
+        "jsCode": "const selections = $('Generate Selection Tokens').all()\n    .map(item => ({\n        title: item.json.title,\n        year: item.json.year,\n        imdbId: item.json.imdbId,\n        selectionUrl: item.json.selectionUrl\n    }));\n\nreturn [{\n    json: {\n        success: true,\n        selectionLinks: selections\n    }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        0
+      ],
+      "id": "c76b7a56-5b69-4478-acda-db6f59e71c6f",
+      "name": "Return Movie Selection Links",
+      "notes": "This returns the clickable selection links only after the corresponding records have been successfully stored."
+    },
+    {
+      "parameters": {
+        "content": "## CF-UTIL | Create Movie Selection Links\n\n**Purpose**\n\nGenerates secure, time-limited hyperlinks for alternative movie candidates identified during the movie title resolution process.\n\nThese links allow the user to request additional movie reports directly from an email without repeating the original voice command or AI-assisted title resolution.\n\n**Input Contract**\n\n| Parameter | Type | Description |\n|---|---|---|\n| correlationId | String | Original request correlation ID |\n| otherMatches | Array | Collection of verified alternative movies |\n\nEach alternative movie must contain:\n\n- `title` — Canonical movie title\n- `year` — Release year\n- `imdbId` — Unique IMDb identifier\n\n**Processing**\n\n1. Generate a cryptographically random 256-bit token for each alternative movie.\n2. Calculate the SHA-256 hash of each token.\n3. Assign a 24-hour expiration timestamp.\n4. Store pending selection records in `CF_PendingMovieSelections`.\n5. Return the generated hyperlinks to the calling workflow.\n\n**Output Contract**\n\n| Parameter | Type | Description |\n|---|---|---|\n| success | Boolean | Indicates successful link generation |\n| selectionLinks | Array | Movie titles, years, IMDb IDs, and selection URLs |\n\n**Security and Design Principles**\n\n- Store token hashes rather than original tokens in the data table.\n- Never expose primary ContextForge authentication credentials.\n- Return selection links only after successful persistence.\n- Generate independent tokens for each alternative movie.\n- Delegate token validation and consumption to CF-03.\n- Invoke this utility only when alternative movies exist.\n- Calling workflows should gracefully degrade if hyperlink generation fails.\n\n**Dependencies**\n\n- `CF_PendingMovieSelections` data table\n- CF-03 | Confirm Movie Selection\n- Node.js `crypto` module\n\n**Primary Consumer:** CF-02 | Plex Movie Lookup",
+        "height": 736,
+        "width": 1088,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -768
+      ],
+      "id": "04e450ff-4149-4e63-b02d-5cae631f3519",
+      "name": "Sticky Note"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Generate Selection Tokens",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Selection Tokens": {
+      "main": [
+        [
+          {
+            "node": "Store Pending Movie Selections",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Store Pending Movie Selections": {
+      "main": [
+        [
+          {
+            "node": "Return Movie Selection Links",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "b39bb997-6230-45fe-84ee-5f91897672aa",
+  "meta": {
+    "instanceId": "ee7929348a177b2e5f17327c04c47f3b7fbd1ed9e8e274afc5452b8274a5d2f8"
+  },
+  "nodeGroups": [],
+  "id": "bs5ERUpPcH6mapzj",
+  "tags": []
+}

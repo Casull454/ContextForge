@@ -1,0 +1,208 @@
+{
+  "name": "CF-UTIL-02 | Fragment Library",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Fragment Library\n![GitHub Logo](https://www.circuitbasics.com/wp-content/uploads/2020/08/workbench-scaled.jpg#full-width)",
+        "height": 288,
+        "width": 816,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -1264,
+        -1072
+      ],
+      "id": "fb875280-f48d-452f-9105-a0ffd1c41258",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "3D859AJ9LDZm96Nk",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/3D859AJ9LDZm96Nk",
+          "cachedResultName": "CF-UTIL | Log Execution Error"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "correlationId": "={{ $json.correlationId }}",
+            "executionId": "={{ $execution.id }}",
+            "workflowName": "={{ $workflow.name }}",
+            "nodeName": "Add Row to CheckOut",
+            "command": "new song",
+            "errorCode": "={{ $json.errorCode }}",
+            "errorMessage": "={{ $json.message }}",
+            "statusCode": "={{ $json.statusCode }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "correlationId",
+              "displayName": "correlationId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "executionId",
+              "displayName": "executionId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "workflowName",
+              "displayName": "workflowName",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "nodeName",
+              "displayName": "nodeName",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "command",
+              "displayName": "command",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "errorCode",
+              "displayName": "errorCode",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "errorMessage",
+              "displayName": "errorMessage",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "statusCode",
+              "displayName": "statusCode",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        -992,
+        -432
+      ],
+      "id": "f8eb819e-2359-4bc1-aefe-584d04c2df7c",
+      "name": "Log Previous Node Error",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "content": "## Write to Log Table \n\nLogs to table, restore error output from some previous node.",
+        "height": 80,
+        "width": 512,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -1040,
+        -560
+      ],
+      "id": "48cfe71d-c3e5-4ed8-b4d2-5e2b34de2d95",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={{ $('Report Google Sheets Error').first().json }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        -768,
+        -432
+      ],
+      "id": "389c807c-ca67-4e66-90a7-1a2e9c406c29",
+      "name": "Restore Error Response From Some Previous Node",
+      "notes": "Reach back to some prior node to get outputs from there."
+    },
+    {
+      "parameters": {
+        "content": "## PowerShell: Invoke CF-00 | Orchestrator\n\nGo Path Call:\n$response = Invoke-RestMethod `\n     -Uri \"https://chapnet.app.n8n.cloud/webhook/contextforge\" `\n     -Method Post `\n     -Headers @{\"X-ContextForge-Key\" = \"9f7c2e4a8b61d503c4ae79f2b805d16e8b61d503c4ae79\"} `\n     -ContentType \"application/json\" `\n     -Body '{\"command\":\"new song\", \"song\": \"paperback writer\"}' `\n     -SkipHttpErrorCheck `\n -StatusCodeVariable httpStatus\n\n$httpStatus\n$response | ConvertTo-Json -Depth 10\n\nInduce Error:\nInvoke-RestMethod `\n    -Uri \"https://chapnet.app.n8n.cloud/webhook/contextforge\" `\n    -Method Post `\n    -Headers @{\"X-ContextForge-Key\" = \"9f7c2e4a8b61d503c4ae79f2b805d16e8b61d503c4ae79\"} `\n    -ContentType \"application/json\" `\n    -Body '{\"command\":\"some command\"}' `\n    -SkipHttpErrorCheck  `\n    -StatusCodeVariable httpStatus\n\nC:\\Users\\Casul> $httpStatus\n>> $response | ConvertTo-Json -Depth 10\n",
+        "height": 320,
+        "width": 592,
+        "color": 5
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -1664,
+        -560
+      ],
+      "id": "06166426-9919-46d6-b540-0de3034dec0f",
+      "name": "Sticky Note2"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Log Previous Node Error": {
+      "main": [
+        [
+          {
+            "node": "Restore Error Response From Some Previous Node",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "189afcd5-91f1-42c9-8726-d7f8c24097fa",
+  "meta": {
+    "instanceId": "ee7929348a177b2e5f17327c04c47f3b7fbd1ed9e8e274afc5452b8274a5d2f8"
+  },
+  "nodeGroups": [],
+  "id": "dd9Zt2czaGAUi5EG",
+  "tags": []
+}

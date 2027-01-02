@@ -42,12 +42,15 @@
         },
         "sheetName": {
           "__rl": true,
-          "value": "CheckOut",
+          "value": "=CheckOut",
           "mode": "name"
         },
         "columns": {
-          "mappingMode": "autoMapInputData",
-          "value": {},
+          "mappingMode": "defineBelow",
+          "value": {
+            "Song Name": "={{ $json['Song Name'] }}",
+            "Date Added": "={{ $json['Date Added'] }}"
+          },
           "matchingColumns": [],
           "schema": [
             {
@@ -57,8 +60,7 @@
               "defaultMatch": false,
               "display": true,
               "type": "string",
-              "canBeUsedToMatch": true,
-              "removed": false
+              "canBeUsedToMatch": true
             },
             {
               "id": "Date Added",
@@ -67,8 +69,7 @@
               "defaultMatch": false,
               "display": true,
               "type": "string",
-              "canBeUsedToMatch": true,
-              "removed": false
+              "canBeUsedToMatch": true
             }
           ],
           "attemptToConvertTypes": false,
@@ -170,53 +171,6 @@
         "assignments": {
           "assignments": [
             {
-              "id": "47a068e1-4a9d-4dbf-a6cb-e6bf65170b06",
-              "name": "success",
-              "value": false,
-              "type": "boolean"
-            },
-            {
-              "id": "923018db-a4dc-4ea0-a27e-bdf7bd92b236",
-              "name": "errorCode",
-              "value": "INVALID_SONG_INPUT",
-              "type": "string"
-            },
-            {
-              "id": "d1f759d4-1b9e-46ff-9348-6c4f2cc25e8b",
-              "name": "message",
-              "value": "A non-empty song title is required.",
-              "type": "string"
-            },
-            {
-              "id": "100ab088-bff3-410a-8b44-12b684007156",
-              "name": "statusCode",
-              "value": 400,
-              "type": "number"
-            },
-            {
-              "id": "0dd41137-9eba-456f-ac57-272c6f6d7aa9",
-              "name": "correlationId",
-              "value": "={{ $('When Executed by Another Workflow').first().json.correlationId }}",
-              "type": "string"
-            }
-          ]
-        },
-        "options": {}
-      },
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.5,
-      "position": [
-        256,
-        128
-      ],
-      "id": "32609357-bf5f-42ce-b96f-45d5cf236f27",
-      "name": "Report Validation Error"
-    },
-    {
-      "parameters": {
-        "assignments": {
-          "assignments": [
-            {
               "id": "a0c60877-5902-4d1d-a6cd-a1f9ec573c06",
               "name": "success",
               "value": true,
@@ -261,49 +215,226 @@
     },
     {
       "parameters": {
-        "assignments": {
-          "assignments": [
-            {
-              "id": "407c8540-550a-4bc6-9c07-a4f1535b9653",
-              "name": "success",
-              "value": false,
-              "type": "boolean"
-            },
-            {
-              "id": "882be70d-439a-4889-8ef2-77ca7b0676b1",
-              "name": "statusCode",
-              "value": 502,
-              "type": "number"
-            },
-            {
-              "id": "144f4f11-9963-42da-bc12-529b123fc0a8",
-              "name": "=message",
-              "value": "Unable to save the song to Google Sheets.",
-              "type": "string"
-            },
-            {
-              "id": "eb724988-8cff-4af7-a652-84c3282e5143",
-              "name": "correlationId",
-              "value": "={{ $('When Executed by Another Workflow').first().json.correlationId }}",
-              "type": "string"
-            },
-            {
-              "id": "ee3f28db-bcf5-409a-8e3d-1fd073b9d223",
-              "name": "errorCode",
-              "value": "GOOGLE_SHEETS_WRITE_FAILED",
-              "type": "string"
-            }
-          ]
+        "workflowId": {
+          "__rl": true,
+          "value": "CyNBRpVxEDUdiI5W",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/CyNBRpVxEDUdiI5W",
+          "cachedResultName": "CF-UTIL | Report and Log Error"
         },
-        "options": {}
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "correlationId": "={{ $json.correlationId }}",
+            "executionId": "={{ $execution.id }}",
+            "workflowName": "={{ $workflow.name }}",
+            "nodeName": "Validate Song Input",
+            "command": "={{ $json.body.command }}",
+            "errorCode": "UNKNOWN_COMMAND",
+            "errorMessage": "Unrecognized ContextForge command.",
+            "statusCode": 400
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "correlationId",
+              "displayName": "correlationId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "executionId",
+              "displayName": "executionId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "workflowName",
+              "displayName": "workflowName",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "nodeName",
+              "displayName": "nodeName",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "command",
+              "displayName": "command",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "errorCode",
+              "displayName": "errorCode",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "errorMessage",
+              "displayName": "errorMessage",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "statusCode",
+              "displayName": "statusCode",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
       },
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.5,
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        256,
+        128
+      ],
+      "id": "d2db8807-7e24-4dc5-9a5f-7453365cefc4",
+      "name": "Report Validation Error"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "CyNBRpVxEDUdiI5W",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/CyNBRpVxEDUdiI5W",
+          "cachedResultName": "CF-UTIL | Report and Log Error"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "correlationId": "={{ $json.correlationId }}",
+            "executionId": "={{ $execution.id }}",
+            "workflowName": "={{ $workflow.name }}",
+            "nodeName": "Add Row To Checkout",
+            "command": "={{ $json.body.command }}",
+            "errorCode": "UNKNOWN_COMMAND",
+            "errorMessage": "Unrecognized ContextForge command.",
+            "statusCode": 400
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "correlationId",
+              "displayName": "correlationId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "executionId",
+              "displayName": "executionId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "workflowName",
+              "displayName": "workflowName",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "nodeName",
+              "displayName": "nodeName",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "command",
+              "displayName": "command",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "errorCode",
+              "displayName": "errorCode",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "errorMessage",
+              "displayName": "errorMessage",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "statusCode",
+              "displayName": "statusCode",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
       "position": [
         704,
         32
       ],
-      "id": "a3c3a8e6-9e53-4657-9fcb-8b701ed795da",
+      "id": "8b3bda54-793d-414d-8763-296163a869b1",
       "name": "Report Google Sheets Error"
     }
   ],
@@ -366,11 +497,6 @@
           }
         ]
       ]
-    },
-    "Report Validation Error": {
-      "main": [
-        []
-      ]
     }
   },
   "active": true,
@@ -381,7 +507,7 @@
     "callerPolicy": "workflowsFromSameOwner",
     "availableInMCP": false
   },
-  "versionId": "79a433de-4e0e-4b2c-9ca8-29c6f92f1ffb",
+  "versionId": "f2d588b4-b536-4890-a30f-3c0a7cb32fe9",
   "meta": {
     "instanceId": "ee7929348a177b2e5f17327c04c47f3b7fbd1ed9e8e274afc5452b8274a5d2f8"
   },

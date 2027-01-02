@@ -13,7 +13,7 @@
       "typeVersion": 2.3,
       "position": [
         0,
-        256
+        208
       ],
       "id": "f9a14ffb-7747-4192-9164-992fdb04de79",
       "name": "Webhook",
@@ -80,13 +80,15 @@
             }
           ]
         },
-        "options": {}
+        "options": {
+          "fallbackOutput": "extra"
+        }
       },
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.5,
       "position": [
         448,
-        256
+        192
       ],
       "id": "d649ad5c-a439-4b6e-93ff-cfa89616bd28",
       "name": "Switch"
@@ -140,7 +142,7 @@
       "typeVersion": 1.4,
       "position": [
         672,
-        160
+        0
       ],
       "id": "ea9c66b3-e7b4-4ba5-ae34-fd09c1a8a3ec",
       "name": "Execute Add Song",
@@ -159,7 +161,7 @@
       "typeVersion": 1.5,
       "position": [
         1120,
-        224
+        160
       ],
       "id": "1721adaf-452f-4619-be69-fc4d514d5eb2",
       "name": "Respond to Webhook"
@@ -199,57 +201,10 @@
       "typeVersion": 3.5,
       "position": [
         224,
-        256
+        208
       ],
       "id": "15b731f5-8877-4fba-bd21-d5492f46f9f1",
       "name": "Initialize Request Context"
-    },
-    {
-      "parameters": {
-        "assignments": {
-          "assignments": [
-            {
-              "id": "c8f12a5c-162e-4010-938e-281359849458",
-              "name": "success",
-              "value": false,
-              "type": "boolean"
-            },
-            {
-              "id": "73d9b053-ea31-48c2-8fd0-733327a36289",
-              "name": "statusCode",
-              "value": 500,
-              "type": "number"
-            },
-            {
-              "id": "ed5ed7a8-a1ab-41fb-ae0d-7f74ee32cf89",
-              "name": "errorCode",
-              "value": "INTERNAL_ERROR",
-              "type": "string"
-            },
-            {
-              "id": "34dae8f4-974c-4ee4-8573-78eb2599a298",
-              "name": "message",
-              "value": "An unexpected workflow error occurred.",
-              "type": "string"
-            },
-            {
-              "id": "b0cc49ac-51ca-4f6c-b80a-2097037be4d5",
-              "name": "correlationId",
-              "value": "={{ $('Initialize Request Context').first().json.correlationId }}",
-              "type": "string"
-            }
-          ]
-        },
-        "options": {}
-      },
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.5,
-      "position": [
-        896,
-        80
-      ],
-      "id": "ac38d18b-15f7-4f58-a950-6802267ab9a0",
-      "name": "Report Child Workflow Error"
     },
     {
       "parameters": {
@@ -300,12 +255,236 @@
       "typeVersion": 1.4,
       "position": [
         672,
-        368
+        208
       ],
       "id": "8b418682-0d37-4f16-adff-b1586a769397",
       "name": "Execute Check Movie",
       "onError": "continueErrorOutput",
       "notes": "On Error to Continue (using error output) allows the orchestrator to handle unexpected child workflow failures and return a standardized error response"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "CyNBRpVxEDUdiI5W",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/CyNBRpVxEDUdiI5W",
+          "cachedResultName": "CF-UTIL | Report and Log Error"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "correlationId": "={{ $json.correlationId }}",
+            "executionId": "={{ $execution.id }}",
+            "workflowName": "={{ $workflow.name }}",
+            "nodeName": "Switch",
+            "command": "={{ $json.body.command }}",
+            "errorCode": "UNKNOWN_COMMAND",
+            "errorMessage": "Unrecognized ContextForge command.",
+            "statusCode": 400
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "correlationId",
+              "displayName": "correlationId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "executionId",
+              "displayName": "executionId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "workflowName",
+              "displayName": "workflowName",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "nodeName",
+              "displayName": "nodeName",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "command",
+              "displayName": "command",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "errorCode",
+              "displayName": "errorCode",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "errorMessage",
+              "displayName": "errorMessage",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "statusCode",
+              "displayName": "statusCode",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        896,
+        400
+      ],
+      "id": "10e1511c-2547-492f-96d4-db0905fc5451",
+      "name": "Handle Unknown Command"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "CyNBRpVxEDUdiI5W",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/CyNBRpVxEDUdiI5W",
+          "cachedResultName": "CF-UTIL | Report and Log Error"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "correlationId": "={{ $json.correlationId }}",
+            "executionId": "={{ $execution.id }}",
+            "workflowName": "={{ $workflow.name }}",
+            "nodeName": "={{ $json.body.command }}",
+            "command": "={{ $json.body.command }}",
+            "errorCode": "UNKNOWN_COMMAND",
+            "errorMessage": "Unrecognized ContextForge command.",
+            "statusCode": 400
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "correlationId",
+              "displayName": "correlationId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "executionId",
+              "displayName": "executionId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "workflowName",
+              "displayName": "workflowName",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "nodeName",
+              "displayName": "nodeName",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "command",
+              "displayName": "command",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "errorCode",
+              "displayName": "errorCode",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "errorMessage",
+              "displayName": "errorMessage",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "statusCode",
+              "displayName": "statusCode",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        896,
+        -80
+      ],
+      "id": "30a4218d-8832-4044-abf2-c86beb10b626",
+      "name": "Handle Child Workflow Error"
     }
   ],
   "pinData": {},
@@ -336,6 +515,13 @@
             "type": "main",
             "index": 0
           }
+        ],
+        [
+          {
+            "node": "Handle Unknown Command",
+            "type": "main",
+            "index": 0
+          }
         ]
       ]
     },
@@ -350,7 +536,7 @@
         ],
         [
           {
-            "node": "Report Child Workflow Error",
+            "node": "Handle Child Workflow Error",
             "type": "main",
             "index": 0
           }
@@ -368,17 +554,6 @@
         ]
       ]
     },
-    "Report Child Workflow Error": {
-      "main": [
-        [
-          {
-            "node": "Respond to Webhook",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
     "Execute Check Movie": {
       "main": [
         [
@@ -390,7 +565,29 @@
         ],
         [
           {
-            "node": "Report Child Workflow Error",
+            "node": "Handle Child Workflow Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Handle Unknown Command": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Handle Child Workflow Error": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
             "type": "main",
             "index": 0
           }
@@ -403,7 +600,7 @@
     "executionOrder": "v1",
     "binaryMode": "separate"
   },
-  "versionId": "43133135-05ba-49ee-872e-5938d0c7cf15",
+  "versionId": "4732b379-c5c8-4758-bb2d-78c4cf4c2fd3",
   "meta": {
     "templateCredsSetupCompleted": true,
     "instanceId": "ee7929348a177b2e5f17327c04c47f3b7fbd1ed9e8e274afc5452b8274a5d2f8"
